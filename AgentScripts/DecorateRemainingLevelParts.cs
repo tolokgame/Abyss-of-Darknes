@@ -111,11 +111,11 @@ public static class LevelDecorationTools
         return "Saved FirstLevelPart" + part;
     }
 
-    public static string Preview(int part, float x, float y, float z, float pitch, float yaw, float size)
+    public static string Preview(int part, float x, float y, float z, float pitch, float yaw, float size, bool lighting = false)
     {
         PrefabStage stage = PrefabStageUtility.OpenPrefab(Path(part));
         SceneView view = SceneView.lastActiveSceneView;
-        view.sceneLighting = false;
+        view.sceneLighting = lighting;
         view.sceneViewState.showFog = false;
         view.drawGizmos = false;
         view.showGrid = false;
@@ -244,6 +244,64 @@ public static class DecorateFirstLevelPart5
             LevelDecorationTools.Block(structure, "EastUpperWall", new Vector3(35.85f, 11.4f, 0f), new Vector3(1.02f, 10.8f, 39.44f), LevelDecorationTools.Wall);
             LevelDecorationTools.Block(structure, "Roof", new Vector3(0f, 16.95f, 0f), new Vector3(72.72f, 0.3f, 39.5f), LevelDecorationTools.Floor);
             return LevelDecorationTools.Save(root, 5);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+}
+
+public static class DecorateFirstLevelPart4
+{
+    public static string Build()
+    {
+        GameObject root = LevelDecorationTools.Open(4);
+        try
+        {
+            Transform deco = LevelDecorationTools.Group(root.transform, "Deco");
+            Transform shelves = LevelDecorationTools.Group(deco, "OrderedBookshelves");
+            float[] north = { -38f, -27f, -13f, -4f, 5f, 14f, 23f, 32f, 40f };
+            for (int i = 0; i < north.Length; i++)
+            {
+                LevelDecorationTools.Prop(shelves, "Furniture/Cupboard_Big_Preset_0" + (i % 3 + 1), north[i], 17.3f, 90f, 1.4f);
+            }
+            float[] south = { -37f, -27f, -17f, -7f, 6f, 16f, 26f, 37f };
+            for (int i = 0; i < south.Length; i++)
+            {
+                LevelDecorationTools.Prop(shelves, "Furniture/Cupboard_Preset_0" + (i % 5 + 1), south[i], -17.3f, -90f, 1.4f);
+            }
+
+            Transform reading = LevelDecorationTools.Group(deco, "ReadingNooks");
+            Vector2[] desks =
+            {
+                new Vector2(-33f, 12f), new Vector2(-9f, 10f),
+                new Vector2(8f, 10f), new Vector2(26f, 10f),
+                new Vector2(-29f, -11f), new Vector2(-12f, -11f),
+                new Vector2(19f, -12f), new Vector2(35f, -12f)
+            };
+            for (int i = 0; i < desks.Length; i++)
+            {
+                Vector2 point = desks[i];
+                Transform nook = LevelDecorationTools.Group(reading, "ReadingNook" + (i + 1));
+                LevelDecorationTools.Prop(nook, "Furniture/Table_Preset_0" + (i % 3 + 1), point.x, point.y, 0f, 1.5f);
+                LevelDecorationTools.Prop(nook, "Furniture/Chair_01", point.x - 2.3f, point.y, 0f, 1.3f);
+                LevelDecorationTools.Prop(nook, "Furniture/Chair_01", point.x + 2.3f, point.y, 180f, 1.3f);
+                LevelDecorationTools.Lamp(nook, point.x, point.y + (point.y > 0f ? 2.8f : -2.8f), 0f, 8f);
+            }
+
+            Transform displays = LevelDecorationTools.Group(deco, "QuietDisplays");
+            LevelDecorationTools.Prop(displays, "Furniture/Rostrum_Preset_01", 39f, 7.5f, 180f, 1.5f);
+            LevelDecorationTools.Prop(displays, "Treasure_Chest_01", 40.5f, -8.8f, 180f, 1.2f);
+            LevelDecorationTools.Prop(displays, "Furniture/Drawer_Preset_01", -41.3f, -8.5f, 0f, 1.4f);
+            LevelDecorationTools.Prop(displays, "Furniture/Bench_Wooden_01", -16f, 4.5f, 90f, 1.5f);
+            LevelDecorationTools.Prop(displays, "Furniture/Bench_Wooden_01", 21f, 4.5f, 90f, 1.5f);
+
+            Transform lights = LevelDecorationTools.Group(deco, "WarmLighting");
+            foreach (float x in new[] { -39f, -23f, -7f, 9f, 25f, 40f })
+            {
+                LevelDecorationTools.Lamp(lights, x, 4f, 0f, 9f);
+                LevelDecorationTools.Lamp(lights, x, -4f, 0f, 9f);
+            }
+            LevelDecorationTools.Block(deco, "Roof", new Vector3(0f, 6.15f, 0f), new Vector3(87.62f, 0.3f, 39.24f), LevelDecorationTools.Floor);
+            return LevelDecorationTools.Save(root, 4);
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
