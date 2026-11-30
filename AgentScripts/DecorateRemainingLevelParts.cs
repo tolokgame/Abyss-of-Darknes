@@ -58,9 +58,9 @@ public static class LevelDecorationTools
         return instance;
     }
 
-    public static void Lamp(Transform parent, float x, float z, float bottom = 0f, float range = 7f)
+    public static void Lamp(Transform parent, float x, float z, float bottom = 0f, float range = 7f, float yaw = 0f)
     {
-        GameObject candle = Prop(parent, "Candlestick_Floor_02_Lit", x, z, 0f, 1f, bottom);
+        GameObject candle = Prop(parent, "Candlestick_Floor_02_Lit", x, z, yaw, 1f, bottom);
         Light light = candle.GetComponentInChildren<Light>();
         light.range = range;
         PrefabUtility.RecordPrefabInstancePropertyModifications(light);
@@ -302,6 +302,34 @@ public static class DecorateFirstLevelPart4
             }
             LevelDecorationTools.Block(deco, "Roof", new Vector3(0f, 6.15f, 0f), new Vector3(87.62f, 0.3f, 39.24f), LevelDecorationTools.Floor);
             return LevelDecorationTools.Save(root, 4);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+}
+
+public static class DecorateFirstLevelPart3
+{
+    public static string Build()
+    {
+        GameObject root = LevelDecorationTools.Open(3);
+        try
+        {
+            Transform deco = LevelDecorationTools.Group(root.transform, "Deco");
+            Transform furniture = LevelDecorationTools.Group(deco, "SymmetricFurniture");
+            foreach (float side in new[] { -1f, 1f })
+            {
+                LevelDecorationTools.Prop(furniture, "Furniture/Cupboard_01", 12f, side * 9.8f, side * 90f, 1.4f);
+                LevelDecorationTools.Prop(furniture, "Furniture/Drawer_01", -24f, side * 9.8f, side * 90f, 1.5f);
+            }
+
+            Transform candles = LevelDecorationTools.Group(deco, "SymmetricCandles");
+            foreach (float x in new[] { -27f, -20f, -10f, 0f, 20f, 27f })
+            {
+                LevelDecorationTools.Lamp(candles, x, 9.6f, 0f, 8f, 90f);
+                LevelDecorationTools.Lamp(candles, x, -9.6f, 0f, 8f, -90f);
+            }
+            LevelDecorationTools.Block(deco, "Roof", new Vector3(0f, 6.15f, 0f), new Vector3(63.34f, 0.3f, 23.54f), LevelDecorationTools.Floor);
+            return LevelDecorationTools.Save(root, 3);
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
