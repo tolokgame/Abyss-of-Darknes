@@ -334,3 +334,82 @@ public static class DecorateFirstLevelPart3
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 }
+
+public static class DecorateFirstLevelPartAlpha4
+{
+    private const string TargetPath = "Assets/Prototype Preffabs/LevelAlphaBlockouts/FirstLevelPartAlpha4.prefab";
+
+    public static string Build()
+    {
+        PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+        if (stage != null)
+        {
+            if (stage.scene.isDirty) throw new InvalidOperationException("Save pending prefab edits first.");
+            StageUtility.GoToMainStage();
+        }
+        GameObject target = PrefabUtility.LoadPrefabContents(TargetPath);
+        GameObject source = null;
+        try
+        {
+            Transform old = target.transform.Find("Deco");
+            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            GameObject sourceAsset = AssetDatabase.LoadAssetAtPath<GameObject>(LevelDecorationTools.Path(4));
+            source = (GameObject)PrefabUtility.InstantiatePrefab(sourceAsset, target.scene);
+            PrefabUtility.UnpackPrefabInstance(source, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+
+            foreach (ProBuilderMesh mesh in target.GetComponentsInChildren<ProBuilderMesh>(true))
+            {
+                string path = AnimationUtility.CalculateTransformPath(mesh.transform, target.transform);
+                ProBuilderMesh original = source.transform.Find(path).GetComponent<ProBuilderMesh>();
+                if (mesh.faces.Count != original.faces.Count) throw new InvalidOperationException("Geometry differs: " + path);
+                for (int i = 0; i < mesh.faces.Count; i++)
+                {
+                    mesh.faces[i].uv = original.faces[i].uv;
+                    mesh.faces[i].manualUV = original.faces[i].manualUV;
+                }
+                mesh.GetComponent<MeshRenderer>().sharedMaterials = original.GetComponent<MeshRenderer>().sharedMaterials;
+                mesh.ToMesh();
+                mesh.Refresh();
+                EditorUtility.SetDirty(mesh);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(mesh);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(mesh.GetComponent<MeshRenderer>());
+            }
+
+            Transform deco = source.transform.Find("Deco");
+            deco.SetParent(target.transform, false);
+            Transform nook = deco.Find("ReadingNooks/ReadingNook1");
+            nook.localPosition = new Vector3(1.5f, 0f, 0f);
+            GameObject oldTable = nook.Find("Table_Preset_01").gameObject;
+            UnityEngine.Object.DestroyImmediate(oldTable);
+            GameObject table = LevelDecorationTools.Prop(nook, "Furniture/Table_01", -33f, 12f, 0f, 1.5f);
+            Bounds tabletop = table.GetComponent<MeshRenderer>().bounds;
+            Transform key = target.transform.Find("PlaceHolders/KeyPlaceHolder");
+            Bounds keyBounds = key.GetComponent<MeshRenderer>().bounds;
+            key.position += Vector3.up * (tabletop.max.y + 0.01f - keyBounds.min.y);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(key);
+            LevelDecorationTools.Prop(nook, "Books And Alchemy/Book_01", -33f, 12.85f, 90f, 1.2f, tabletop.max.y - target.transform.position.y);
+
+            PrefabUtility.SaveAsPrefabAsset(target, TargetPath);
+            return "Copied library decoration to FirstLevelPartAlpha4; placed the key placeholder on a clear table.";
+        }
+        finally
+        {
+            if (source != null) UnityEngine.Object.DestroyImmediate(source);
+            PrefabUtility.UnloadPrefabContents(target);
+        }
+    }
+
+    public static string Preview(float x, float y, float z, float pitch, float yaw, float size)
+    {
+        PrefabStage stage = PrefabStageUtility.OpenPrefab(TargetPath);
+        SceneView view = SceneView.lastActiveSceneView;
+        view.sceneLighting = true;
+        view.sceneViewState.showFog = false;
+        view.drawGizmos = false;
+        view.showGrid = false;
+        Selection.activeObject = null;
+        view.LookAt(stage.prefabContentsRoot.transform.TransformPoint(new Vector3(x, y, z)), Quaternion.Euler(pitch, yaw, 0f), size, false, true);
+        view.Repaint();
+        return "Previewing FirstLevelPartAlpha4";
+    }
+}
