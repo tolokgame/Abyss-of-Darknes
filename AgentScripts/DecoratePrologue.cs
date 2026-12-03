@@ -47,6 +47,7 @@ public static class DecoratePrologue
             {
                 case 5: MonsterAftermath(deco); break;
                 case 6: CollapsedPassage(root, deco); break;
+                case 7: CollapsedHall(root, deco); break;
                 case 8: StairHall(root, deco, ceiling); break;
                 default: throw new NotSupportedException("Decoration is not implemented for this part yet.");
             }
@@ -285,6 +286,49 @@ public static class DecoratePrologue
         Lamp(lights, 7f, 30f, false);
         Lamp(lights, 8.5f, 26f);
         Extinguish(Prop(lights, "Candlestick_Floor_02_Lit", 2f, -14f, 40f, 1.3f, roll: 90f));
+    }
+
+    private static void CollapsedHall(GameObject root, Transform deco)
+    {
+        foreach (MeshRenderer prototype in root.transform.Find("Obstacles").GetComponentsInChildren<MeshRenderer>()) ReplaceBlock(prototype);
+        Transform hurdles = Group(deco, "CollapsedShelfRows");
+        foreach (float x in new[] { -9.74f, 5.11f })
+        {
+            for (int i = 0; i < 13; i++)
+            {
+                float z = -18f + i * 3f;
+                Prop(hurdles, "Furniture/Cupboard_01", x + Mathf.Sin(i * 2f) * 0.55f, z,
+                    i % 2 == 0 ? -12f : 11f, 0.95f + (i % 3) * 0.025f, pitch: 90f);
+                if (i % 4 == 1)
+                    Prop(hurdles, "Furniture/Cupboard_03", x + (i % 2 == 0 ? -1.4f : 1.4f), z + 0.7f, i * 13f, 1.2f, roll: 90f);
+            }
+            Prop(hurdles, "Furniture/Bench_Wooden_01", x - 1.6f, -9f, 18f, 1.2f, pitch: 160f);
+            Prop(hurdles, "Barrel_01", x + 1.5f, 3f, 0f, 1.5f, roll: 90f);
+        }
+
+        Transform furniture = Group(deco, "AbandonedReadingHall");
+        foreach (float x in new[] { -16f, -2f, 13f })
+            Prop(furniture, "Furniture/Cupboard_Preset_03", x, -18.5f, -90f, 1.4f);
+        foreach (float x in new[] { -16f, -2f })
+            Prop(furniture, "Furniture/Cupboard_Preset_05", x, 18.5f, 90f, 1.4f);
+        foreach (float z in new[] { -12f, 1f, 12f })
+            Prop(furniture, "Furniture/Cupboard_Big_Preset_01", 18.4f, z, 180f, 1.3f);
+        Prop(furniture, "Furniture/Table_01", -3f, 11f, 12f, 1.5f, pitch: 165f);
+        Prop(furniture, "Furniture/Chair_01", -1f, 8f, -40f, 1.3f, roll: 90f);
+        Prop(furniture, "Furniture/Bench_Wooden_01", 13f, -7f, -22f, 1.6f, pitch: 150f);
+        Prop(furniture, "Furniture/Drawer_01", 13f, 10f, 25f, 1.5f);
+        Prop(furniture, "Barrels_Preset_02", -15f, -13f, -10f, 1.5f);
+        for (int i = 0; i < 9; i++)
+            Scatter(furniture, i % 3 == 0 ? -16f : i % 3 == 1 ? -2f : 13f, -12f + i / 3 * 12f, i + 10);
+
+        Transform lights = Group(deco, "DamagedLighting");
+        Lamp(lights, -17.5f, -16f);
+        Lamp(lights, 0f, -16f, false);
+        Lamp(lights, 17f, -16f);
+        Lamp(lights, 0f, 15f);
+        Lamp(lights, 17f, 15f);
+        Lamp(lights, -17f, 10f, false);
+        Extinguish(Prop(lights, "Candlestick_Floor_02_Lit", -3f, 4f, 35f, 1.2f, roll: 90f));
     }
 
     private static void StairHall(GameObject root, Transform deco, float ceiling)
