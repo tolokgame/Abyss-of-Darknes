@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -16,6 +17,9 @@ public static class DecoratePrologue
     private static Material Floor => AssetDatabase.LoadAssetAtPath<Material>(MaterialPath + "Paving_stone(01)_Ao.mat");
     private static Material Wood => AssetDatabase.LoadAssetAtPath<GameObject>(PropsPath + "Furniture/Bench_Wooden_01.prefab").GetComponentInChildren<MeshRenderer>().sharedMaterial;
     private static Material Metal => AssetDatabase.LoadAssetAtPath<GameObject>(PropsPath + "Candlestick_01.prefab").GetComponentInChildren<MeshRenderer>().sharedMaterial;
+    private const string RubblePath = "Assets/Prefabs/LevelDecoration/Rubble";
+    private static Mesh[] rubbleMeshes;
+    private static Material[] rubbleMaterials;
 
     public static string Build(int part)
     {
@@ -246,28 +250,15 @@ public static class DecoratePrologue
     private static void CollapsedPassage(GameObject root, Transform deco)
     {
         foreach (MeshRenderer prototype in root.transform.Find("Obstacles").GetComponentsInChildren<MeshRenderer>()) ReplaceBlock(prototype);
-        Transform collapse = Group(deco, "CollapsedFurniture");
-        foreach (float z in new[] { -25.3f, -21f })
-        {
-            Prop(collapse, "Furniture/Cupboard_02", -7.8f, z, 8f, 1.4f, roll: 90f);
-            Prop(collapse, "Furniture/Cupboard_01", -7.6f, z, -4f, 1.3f, 1.2f, 75f);
-        }
-        Prop(collapse, "Barrels_Preset_03", -9f, -29f, 15f, 1.7f);
-        Prop(collapse, "Furniture/Bench_Wooden_01", -5.5f, -27f, -15f, 1.6f, 1.4f, 110f);
-
-        Transform hurdles = Group(deco, "JumpHurdles");
-        int row = 0;
-        foreach (float z in new[] { -10.5f, -6.5f })
-        {
-            float[] columns = { -9.3f, -4.65f, 0f, 4.65f, 9.3f };
-            for (int i = 0; i < columns.Length; i++)
-                Prop(hurdles, i % 2 == 0 ? "Furniture/Cupboard_01" : "Furniture/Cupboard_03", columns[i], z + Mathf.Sin(i * 2f + row) * 0.3f,
-                    i == 0 || i == 4 ? 0f : (i % 2 == 0 ? -9f : 8f), 1.35f, roll: 90f);
-            Box(hurdles, "FallenTimber", new Vector3(0f, 0.13f, z - 1.2f), new Vector3(22.7f, 0.26f, 0.24f), Wood, true);
-            row++;
-        }
-        Prop(hurdles, "Furniture/Ladder_01", 3f, -16f, -28f, 1.3f, roll: 90f);
-        Box(hurdles, "BrokenDoorPlank", new Vector3(3f, 0.08f, -13f), new Vector3(3.4f, 0.16f, 0.3f), Wood, true, yaw: 26f);
+        Transform collapse = Group(deco, "CollapsedMasonry");
+        RubblePile(root, collapse, "EntryCollapse", new Vector2(-7.8f, -24f), new Vector2(3.8f, 5f), 3.4f, 67, 610);
+        RubblePile(root, collapse, "WestCollapse", new Vector2(-7f, -9.8f), new Vector2(4f, 4.6f), 2.8f, 65, 611);
+        RubblePile(root, collapse, "EastCollapse", new Vector2(7.6f, -5.8f), new Vector2(3.9f, 5f), 2.5f, 65, 612);
+        RubblePile(root, collapse, "LowJumpCrossing", new Vector2(0f, -8.3f), new Vector2(5.1f, 2.2f), 1.05f, 46, 613);
+        Prop(collapse, "Furniture/Cupboard_01", -8f, -24.5f, 37f, 1.25f, 0.35f, roll: 90f);
+        Prop(collapse, "Furniture/Bench_Wooden_01", 8f, -5.5f, -32f, 1.35f, 0.3f, 145f);
+        BrokenTimbers(collapse, new Vector2(-7f, -10f), 9, 621);
+        BrokenTimbers(collapse, new Vector2(7f, -5f), 8, 622);
 
         Transform sides = Group(deco, "DamagedStorage");
         foreach (float z in new[] { -16f, -1f, 8f, 28f })
@@ -293,20 +284,17 @@ public static class DecoratePrologue
     private static void CollapsedHall(GameObject root, Transform deco)
     {
         foreach (MeshRenderer prototype in root.transform.Find("Obstacles").GetComponentsInChildren<MeshRenderer>()) ReplaceBlock(prototype);
-        Transform hurdles = Group(deco, "CollapsedShelfRows");
-        foreach (float x in new[] { -9.74f, 5.11f })
-        {
-            for (int i = 0; i < 13; i++)
-            {
-                float z = -18f + i * 3f;
-                Prop(hurdles, "Furniture/Cupboard_01", x + Mathf.Sin(i * 2f) * 0.55f, z,
-                    i % 2 == 0 ? -12f : 11f, 0.95f + (i % 3) * 0.025f, pitch: 90f);
-                if (i % 4 == 1)
-                    Prop(hurdles, "Furniture/Cupboard_03", x + (i % 2 == 0 ? -1.4f : 1.4f), z + 0.7f, i * 13f, 1.2f, roll: 90f);
-            }
-            Prop(hurdles, "Furniture/Bench_Wooden_01", x - 1.6f, -9f, 18f, 1.2f, pitch: 160f);
-            Prop(hurdles, "Barrel_01", x + 1.5f, 3f, 0f, 1.5f, roll: 90f);
-        }
+        Transform hurdles = Group(deco, "ScatteredCeilingCollapse");
+        RubblePile(root, hurdles, "SouthwestFall", new Vector2(-12f, -11f), new Vector2(5.2f, 5.8f), 3f, 73, 710);
+        RubblePile(root, hurdles, "WestLowCrossing", new Vector2(-9f, 0f), new Vector2(5.4f, 3.6f), 1.3f, 57, 711);
+        RubblePile(root, hurdles, "NorthwestFall", new Vector2(-8f, 12.5f), new Vector2(5.2f, 5.6f), 2.7f, 70, 712);
+        RubblePile(root, hurdles, "SoutheastFall", new Vector2(6f, -12f), new Vector2(5.1f, 4.7f), 2.7f, 69, 713);
+        RubblePile(root, hurdles, "EastLowCrossing", new Vector2(5f, 1.8f), new Vector2(5.6f, 3.7f), 1.2f, 60, 714);
+        RubblePile(root, hurdles, "NortheastFall", new Vector2(7.3f, 11.8f), new Vector2(4.8f, 5.4f), 2.8f, 72, 715);
+        Prop(hurdles, "Furniture/Cupboard_01", -12.5f, -11f, 43f, 1.15f, 0.35f, roll: 90f);
+        Prop(hurdles, "Furniture/Bench_Wooden_01", 7f, 12f, -28f, 1.3f, 0.4f, 145f);
+        BrokenTimbers(hurdles, new Vector2(-9f, -1f), 9, 730);
+        BrokenTimbers(hurdles, new Vector2(5f, 2f), 9, 731);
 
         Transform furniture = Group(deco, "AbandonedReadingHall");
         foreach (float x in new[] { -16f, -2f, 13f })
@@ -331,6 +319,167 @@ public static class DecoratePrologue
         Lamp(lights, 17f, 15f);
         Lamp(lights, -17f, 10f, false);
         Extinguish(Prop(lights, "Candlestick_Floor_02_Lit", -3f, 4f, 35f, 1.2f, roll: 90f));
+    }
+
+    private static float Range(System.Random random, float min, float max)
+    {
+        return min + (float)random.NextDouble() * (max - min);
+    }
+
+    private static void PrepareRubbleAssets()
+    {
+        if (rubbleMeshes != null) return;
+        Directory.CreateDirectory(RubblePath);
+        AssetDatabase.Refresh();
+        rubbleMeshes = new Mesh[5];
+        for (int i = 0; i < rubbleMeshes.Length; i++)
+        {
+            string path = RubblePath + "/MasonryFragment" + (i + 1) + ".asset";
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = CreateFragmentMesh(i);
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            rubbleMeshes[i] = mesh;
+        }
+        rubbleMaterials = new Material[3];
+        rubbleMaterials[0] = Wall;
+        for (int i = 1; i < rubbleMaterials.Length; i++)
+        {
+            string path = RubblePath + "/StoneShade" + i + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Wall);
+                material.name = "StoneShade" + i;
+                float shade = i == 1 ? 0.75f : 0.55f;
+                material.SetColor("_Color", new Color(shade, shade, shade, 1f));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            rubbleMaterials[i] = material;
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    private static Mesh CreateFragmentMesh(int variant)
+    {
+        System.Random random = new System.Random(392 + variant * 97);
+        Vector2[] outline =
+        {
+            new Vector2(-0.32f, -0.5f), new Vector2(0.24f, -0.5f),
+            new Vector2(0.5f, -0.27f), new Vector2(0.5f, 0.29f),
+            new Vector2(0.28f, 0.5f), new Vector2(-0.29f, 0.5f),
+            new Vector2(-0.5f, 0.22f), new Vector2(-0.5f, -0.28f)
+        };
+        Vector3[] bottom = new Vector3[8];
+        Vector3[] top = new Vector3[8];
+        Vector3 upperCenter = Vector3.zero;
+        Vector3 lowerCenter = Vector3.zero;
+        for (int i = 0; i < 8; i++)
+        {
+            bottom[i] = new Vector3(outline[i].x + Range(random, -0.08f, 0.08f), Range(random, -0.5f, -0.34f), outline[i].y + Range(random, -0.07f, 0.07f));
+            top[i] = new Vector3(outline[i].x * Range(random, 0.65f, 1.05f), Range(random, 0.28f, 0.5f), outline[i].y * Range(random, 0.65f, 1.05f));
+            upperCenter += top[i] / 8f;
+            lowerCenter += bottom[i] / 8f;
+        }
+        List<Vector3> vertices = new List<Vector3>();
+        List<Vector2> uv = new List<Vector2>();
+        List<int> triangles = new List<int>();
+        for (int i = 0; i < 8; i++)
+        {
+            int next = (i + 1) % 8;
+            FragmentTriangle(vertices, uv, triangles, upperCenter, top[next], top[i]);
+            FragmentTriangle(vertices, uv, triangles, lowerCenter, bottom[i], bottom[next]);
+            FragmentTriangle(vertices, uv, triangles, bottom[i], top[i], top[next]);
+            FragmentTriangle(vertices, uv, triangles, bottom[i], top[next], bottom[next]);
+        }
+        Mesh mesh = new Mesh();
+        mesh.name = "MasonryFragment" + (variant + 1);
+        mesh.SetVertices(vertices);
+        mesh.SetUVs(0, uv);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private static void FragmentTriangle(List<Vector3> vertices, List<Vector2> uv, List<int> indices, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
+        int axis = Mathf.Abs(normal.y) > Mathf.Abs(normal.x) && Mathf.Abs(normal.y) > Mathf.Abs(normal.z) ? 1 : Mathf.Abs(normal.x) > Mathf.Abs(normal.z) ? 0 : 2;
+        foreach (Vector3 point in new[] { a, b, c })
+        {
+            indices.Add(vertices.Count);
+            vertices.Add(point);
+            Vector2 coordinate = axis == 1 ? new Vector2(point.x, point.z) : axis == 0 ? new Vector2(point.z, point.y) : new Vector2(point.x, point.y);
+            uv.Add(coordinate * 1.5f);
+        }
+    }
+
+    private static float SurfaceHeight(Transform reference, List<Collider> surfaces, float x, float z)
+    {
+        Ray ray = new Ray(reference.TransformPoint(new Vector3(x, 60f, z)), Vector3.down);
+        float height = 0f;
+        foreach (Collider surface in surfaces)
+        {
+            if (surface.enabled && surface.Raycast(ray, out RaycastHit hit, 100f))
+                height = Mathf.Max(height, hit.point.y - reference.position.y);
+        }
+        return height;
+    }
+
+    private static void RubblePile(GameObject root, Transform parent, string name, Vector2 center, Vector2 radii, float height, int count, int seed)
+    {
+        PrepareRubbleAssets();
+        Transform pile = Group(parent, name);
+        System.Random random = new System.Random(seed);
+        List<Collider> ground = new List<Collider>(root.transform.Find("Floor").GetComponentsInChildren<Collider>());
+        Transform stairs = root.transform.Find("Stairs");
+        if (stairs != null) ground.AddRange(stairs.GetComponentsInChildren<Collider>());
+        List<Collider> stones = new List<Collider>(parent.GetComponentsInChildren<MeshCollider>());
+        Physics.SyncTransforms();
+        for (int i = 0; i < count; i++)
+        {
+            float angle = Range(random, 0f, Mathf.PI * 2f);
+            float radius = Mathf.Sqrt(Range(random, 0f, 1f)) * (i > count / 2 ? 0.82f : 1f);
+            float x = center.x + Mathf.Cos(angle) * radius * radii.x;
+            float z = center.y + Mathf.Sin(angle) * radius * radii.y;
+            float groundHeight = SurfaceHeight(parent, ground, x, z);
+            float supportHeight = Mathf.Max(groundHeight, SurfaceHeight(parent, stones, x, z));
+            float allowance = height * Mathf.Pow(1f - radius, 0.7f) + 0.2f;
+            float width = Range(random, 0.8f, 2.7f) * (1.2f - radius * 0.7f);
+            float depth = Range(random, 0.8f, 2.6f) * (1.2f - radius * 0.7f);
+            float thickness = Range(random, 0.35f, height > 2f ? 1.3f : 0.6f);
+            GameObject stone = new GameObject(i % 6 == 0 ? "BrokenWallSlab" : "MasonryRubble");
+            stone.transform.SetParent(pile, false);
+            stone.AddComponent<MeshFilter>().sharedMesh = rubbleMeshes[random.Next(rubbleMeshes.Length)];
+            MeshRenderer renderer = stone.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = rubbleMaterials[random.Next(rubbleMaterials.Length)];
+            stone.transform.localPosition = new Vector3(x, 0f, z);
+            stone.transform.localScale = new Vector3(width, thickness, depth);
+            float tilt = height > 2f ? 32f : 12f;
+            stone.transform.localRotation = Quaternion.Euler(Range(random, -tilt, tilt), Range(random, -180f, 180f), Range(random, -tilt, tilt));
+            if (renderer.bounds.size.y > allowance) stone.transform.localScale *= allowance / renderer.bounds.size.y;
+            float bottom = Mathf.Max(groundHeight, Mathf.Min(supportHeight, groundHeight + allowance - renderer.bounds.size.y));
+            stone.transform.position += Vector3.up * (parent.position.y + bottom + 0.005f - renderer.bounds.min.y);
+            MeshCollider collider = stone.AddComponent<MeshCollider>();
+            collider.sharedMesh = stone.GetComponent<MeshFilter>().sharedMesh;
+            collider.convex = true;
+            stones.Add(collider);
+            Physics.SyncTransforms();
+        }
+    }
+
+    private static void BrokenTimbers(Transform parent, Vector2 center, int count, int seed)
+    {
+        System.Random random = new System.Random(seed);
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 position = new Vector3(center.x + Range(random, -3f, 3f), Range(random, 0.06f, 0.14f), center.y + Range(random, -3f, 3f));
+            Vector3 size = new Vector3(Range(random, 1.2f, 3.8f), 0.12f, Range(random, 0.15f, 0.35f));
+            Box(parent, "SplinteredTimber", position, size, Wood, true, Range(random, -180f, 180f), Range(random, -4f, 4f));
+        }
     }
 
     private static void RaiseOnto(Transform item, GameObject support)
@@ -468,15 +617,9 @@ public static class DecoratePrologue
             else
             {
                 ReplaceBlock(prototype);
-                Transform barricade = Group(barricades, "BlockedStair");
-                barricade.localPosition = new Vector3(center.x, 0f, center.z);
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    Prop(barricade, "Furniture/Cupboard_Big_Preset_01", side * 1.8f, 0f, 90f, 1.25f);
-                    Prop(barricade, "Furniture/Cupboard_01", side * 1.65f, 0f, 90f, 1.15f, 3.78f, 90f);
-                }
-                Box(barricade, "BracingPlank", new Vector3(0f, 2.3f, -0.8f), new Vector3(7.2f, 0.2f, 0.16f), Wood, true, roll: 17f);
-                Box(barricade, "BracingPlank", new Vector3(0f, 2.3f, -0.85f), new Vector3(7.2f, 0.2f, 0.16f), Wood, true, roll: -17f);
+                int seed = center.x < 0f ? 810 : 811;
+                RubblePile(root, barricades, "CollapsedStairMasonry", new Vector2(center.x, center.z + 2f), new Vector2(3.85f, 5.4f), 4.7f, 105, seed);
+                BrokenTimbers(barricades, new Vector2(center.x, center.z), 6, seed + 10);
             }
         }
         if (platforms != 4) throw new InvalidOperationException("Expected four jump platforms in PrologueAlpha8.");
