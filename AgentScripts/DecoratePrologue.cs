@@ -49,6 +49,7 @@ public static class DecoratePrologue
                 case 6: CollapsedPassage(root, deco); break;
                 case 7: CollapsedHall(root, deco); break;
                 case 8: StairHall(root, deco, ceiling); break;
+                case 9: AbandonedSupplies(root, deco); break;
                 default: throw new NotSupportedException("Decoration is not implemented for this part yet.");
             }
             Box(deco, "Roof", new Vector3(0f, ceiling + 0.15f, 0f), new Vector3(floor.size.x, 0.3f, floor.size.z), Floor, true);
@@ -329,6 +330,64 @@ public static class DecoratePrologue
         Lamp(lights, 17f, 15f);
         Lamp(lights, -17f, 10f, false);
         Extinguish(Prop(lights, "Candlestick_Floor_02_Lit", -3f, 4f, 35f, 1.2f, roll: 90f));
+    }
+
+    private static void RaiseOnto(Transform item, GameObject support)
+    {
+        Bounds itemBounds = item.GetComponentInChildren<MeshRenderer>().bounds;
+        Bounds surface = support.GetComponent<MeshRenderer>().bounds;
+        item.position += Vector3.up * (surface.max.y + 0.01f - itemBounds.min.y);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(item);
+    }
+
+    private static void AbandonedSupplies(GameObject root, Transform deco)
+    {
+        Transform stores = Group(deco, "EvacuatedSupplyCache");
+        Prop(stores, "Furniture/Cupboard_Preset_04", -17.5f, -17.5f, -90f, 1.4f);
+        Prop(stores, "Furniture/Cupboard_Preset_02", -9f, -17.5f, -90f, 1.4f);
+        foreach (float x in new[] { 1f, 8f, 15f })
+            Prop(stores, "Furniture/Cupboard_Big_Preset_02", x, 17.5f, 90f, 1.3f);
+        Prop(stores, "Furniture/Cupboard_Preset_03", -18f, 13.5f, 0f, 1.4f);
+        Prop(stores, "Furniture/Shelf_Preset_02", 12.5f, -16f, 180f, 1.3f);
+        Prop(stores, "Furniture/Table_Preset_06", 9f, -6f, 90f, 1.5f);
+        Prop(stores, "Barrel_01", 7f, -18f, 12f, 1.7f);
+        Prop(stores, "Barrels_Preset_02", 18f, 5f, 10f, 1.6f);
+        Prop(stores, "Barrels_Preset_03", 17.8f, 12f, -12f, 1.5f);
+        Prop(stores, "Jugs_Preset_02", 3f, 12f, 25f, 1.8f);
+        Prop(stores, "Treasure_Chest_01", 12f, 13f, -10f, 1.6f);
+        Prop(stores, "Treasure_Chest_Base_02", 0f, 15f, 5f, 1.6f);
+        Prop(stores, "Barrel_02", 11f, 8f, 20f, 1.6f, roll: 90f);
+        Prop(stores, "Furniture/Cupboard_01", 8f, 5f, 17f, 1.4f, roll: 90f);
+        Prop(stores, "Furniture/Cupboard_02", -7f, 4f, -30f, 1.4f, roll: 90f);
+        Prop(stores, "Furniture/Cupboard_01", -13f, -10f, -13f, 1.35f, roll: 90f);
+        Prop(stores, "Furniture/Bench_Wooden_01", -3f, 9f, 28f, 1.5f, pitch: 160f);
+
+        Transform paper = root.transform.Find("PlaceHolderas/NotePlaceHolder");
+        Vector3 notePosition = deco.InverseTransformPoint(paper.position);
+        GameObject noteTable = Prop(stores, "Furniture/Table_01", notePosition.x, notePosition.z, 0f, 1.5f);
+        RaiseOnto(paper, noteTable);
+        Prop(stores, "Books And Alchemy/Book_01", notePosition.x, notePosition.z + 1f, 90f, 1.1f, 1.215f, solid: false);
+
+        Transform abandoned = Group(deco, "ScatteredSupplies");
+        Vector2[] clusters =
+        {
+            new Vector2(-15f, -12f), new Vector2(-10f, -7f), new Vector2(-5f, 2f),
+            new Vector2(6f, 7f), new Vector2(14f, 7f), new Vector2(3f, 11f),
+            new Vector2(7f, -14f), new Vector2(-16f, 16f)
+        };
+        for (int i = 0; i < clusters.Length; i++) Scatter(abandoned, clusters[i].x, clusters[i].y, i + 20);
+        Prop(abandoned, "Lantern_Handheld_01", 3f, 13f, 20f, 1.5f, solid: false);
+        Prop(abandoned, "Bucket_01", 14f, 9f, -12f, 1.6f);
+        Prop(abandoned, "Books And Alchemy/Potion_Red_01", 13f, 11f, 0f, 1.6f, solid: false);
+        Prop(abandoned, "Books And Alchemy/Potion_Blue_01", 12f, 10.5f, 20f, 1.6f, roll: 90f, solid: false);
+
+        Transform lights = Group(deco, "CacheLighting");
+        Lamp(lights, 11f, -18f);
+        Lamp(lights, -16f, -15f, false);
+        Lamp(lights, -15f, 7f);
+        Lamp(lights, 17f, 0f);
+        Lamp(lights, 5f, 15f);
+        Lamp(lights, -16f, 17f);
     }
 
     private static void StairHall(GameObject root, Transform deco, float ceiling)
