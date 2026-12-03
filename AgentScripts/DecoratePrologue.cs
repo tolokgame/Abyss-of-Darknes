@@ -44,6 +44,7 @@ public static class DecoratePrologue
 
             switch (part)
             {
+                case 5: MonsterAftermath(deco); break;
                 case 8: StairHall(root, deco, ceiling); break;
                 default: throw new NotSupportedException("Decoration is not implemented for this part yet.");
             }
@@ -161,6 +162,69 @@ public static class DecoratePrologue
     {
         prototype.enabled = false;
         foreach (Collider collider in prototype.GetComponents<Collider>()) collider.enabled = false;
+    }
+
+    private static void Extinguish(GameObject instance)
+    {
+        foreach (Light light in instance.GetComponentsInChildren<Light>())
+        {
+            light.enabled = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(light);
+        }
+        foreach (ParticleSystem flame in instance.GetComponentsInChildren<ParticleSystem>())
+        {
+            flame.gameObject.SetActive(false);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(flame.gameObject);
+        }
+    }
+
+    private static void Scatter(Transform parent, float x, float z, int seed, float bottom = 0f)
+    {
+        Prop(parent, "Books And Alchemy/Book_0" + (seed % 6 + 1), x, z, seed * 47f, 1.3f, bottom, solid: false);
+        Prop(parent, "Books And Alchemy/Book_0" + ((seed + 2) % 6 + 1), x + 0.8f, z + 0.6f, seed * 29f, 1.1f, bottom, solid: false);
+        Prop(parent, "Books And Alchemy/Potion_0" + (seed % 4 + 1), x - 0.6f, z + 0.5f, seed * 31f, 1.3f, bottom, roll: seed % 2 == 0 ? 90f : 0f, solid: false);
+        Prop(parent, "Books And Alchemy/Paper_02", x + 0.35f, z - 0.75f, seed * 37f, 1.4f, bottom, solid: false);
+    }
+
+    private static void MonsterAftermath(Transform deco)
+    {
+        Transform furniture = Group(deco, "RansackedLibrary");
+        int index = 0;
+        foreach (float x in new[] { -21f, -11f, -1f, 10f, 21f })
+            Prop(furniture, "Furniture/Cupboard_Preset_0" + (++index), x, -13.4f, -90f, 1.5f);
+        foreach (float x in new[] { -20f, -7f, 5f })
+            Prop(furniture, "Furniture/Cupboard_Preset_03", x, 2.7f, 90f, 1.4f);
+        foreach (float x in new[] { -7f, 0f, 6f, 17f, 24f })
+            Prop(furniture, "Furniture/Cupboard_Big_Preset_02", x, 12.8f, 90f, 1.3f);
+        Prop(furniture, "Furniture/Cupboard_Preset_05", 24.9f, 2f, 180f, 1.4f);
+        Prop(furniture, "Furniture/Cupboard_01", -15f, -5f, 30f, 1.4f, roll: 90f);
+        Prop(furniture, "Furniture/Cupboard_02", 3f, -9f, -28f, 1.3f, roll: 90f);
+        Prop(furniture, "Furniture/Cupboard_01", -5f, 8.4f, 70f, 1.2f, roll: 90f);
+        Prop(furniture, "Furniture/Table_01", -4f, -0.5f, 15f, 1.6f, pitch: 165f);
+        Prop(furniture, "Furniture/Chair_01", -7f, -1f, -20f, 1.4f, roll: 90f);
+        Prop(furniture, "Furniture/Bench_Wooden_01", 18f, 3f, -23f, 1.5f, pitch: 150f);
+        Prop(furniture, "Barrels_Preset_02", -24f, 9.5f, 10f, 1.5f);
+        Prop(furniture, "Furniture/Drawer_01", 21f, 8f, -15f, 1.5f);
+
+        Transform debris = Group(deco, "MonsterTrail");
+        Vector2[] clusters =
+        {
+            new Vector2(-18f, -6f), new Vector2(-11f, -4f), new Vector2(-4f, -6f),
+            new Vector2(6f, -7f), new Vector2(15f, -10f), new Vector2(20f, -1f),
+            new Vector2(17f, 5f), new Vector2(-9f, 9f), new Vector2(3f, 10f),
+            new Vector2(-23f, 6.5f), new Vector2(-15f, 11f)
+        };
+        for (int i = 0; i < clusters.Length; i++) Scatter(debris, clusters[i].x, clusters[i].y, i);
+
+        Transform lighting = Group(deco, "DamagedLighting");
+        Lamp(lighting, -24f, -11f);
+        Lamp(lighting, -13f, 1.8f, false);
+        Lamp(lighting, 7.5f, -12f, false);
+        Lamp(lighting, 22f, -8f);
+        Lamp(lighting, 22f, 10f, false);
+        Lamp(lighting, -21f, 12f);
+        Lamp(lighting, 5f, 6.8f);
+        Extinguish(Prop(lighting, "Candlestick_Floor_02_Lit", -10f, -7f, 24f, 1.3f, roll: 90f));
     }
 
     private static void StairHall(GameObject root, Transform deco, float ceiling)
