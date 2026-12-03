@@ -285,12 +285,14 @@ public static class DecoratePrologue
     {
         foreach (MeshRenderer prototype in root.transform.Find("Obstacles").GetComponentsInChildren<MeshRenderer>()) ReplaceBlock(prototype);
         Transform hurdles = Group(deco, "ScatteredCeilingCollapse");
-        RubblePile(root, hurdles, "SouthwestFall", new Vector2(-12f, -11f), new Vector2(5.2f, 5.8f), 3f, 73, 710);
-        RubblePile(root, hurdles, "WestLowCrossing", new Vector2(-9f, 0f), new Vector2(5.4f, 3.6f), 1.3f, 57, 711);
-        RubblePile(root, hurdles, "NorthwestFall", new Vector2(-8f, 12.5f), new Vector2(5.2f, 5.6f), 2.7f, 70, 712);
-        RubblePile(root, hurdles, "SoutheastFall", new Vector2(6f, -12f), new Vector2(5.1f, 4.7f), 2.7f, 69, 713);
-        RubblePile(root, hurdles, "EastLowCrossing", new Vector2(5f, 1.8f), new Vector2(5.6f, 3.7f), 1.2f, 60, 714);
-        RubblePile(root, hurdles, "NortheastFall", new Vector2(7.3f, 11.8f), new Vector2(4.8f, 5.4f), 2.8f, 72, 715);
+        RubblePile(root, hurdles, "SouthwestFall", new Vector2(-12f, -9f), new Vector2(6f, 7.5f), 3.3f, 100, 710);
+        RubblePile(root, hurdles, "WestLowCrossing", new Vector2(-9f, 1f), new Vector2(4.2f, 4f), 1.15f, 45, 711);
+        RubblePile(root, hurdles, "NorthwestFall", new Vector2(-7f, 15f), new Vector2(5f, 3.8f), 2.2f, 55, 712);
+        RubblePile(root, hurdles, "SoutheastFall", new Vector2(9f, -13f), new Vector2(6f, 3.6f), 2f, 55, 713);
+        RubblePile(root, hurdles, "EastLowCrossing", new Vector2(3f, -2f), new Vector2(4.5f, 3f), 1.05f, 40, 714);
+        RubblePile(root, hurdles, "NortheastFall", new Vector2(6f, 8f), new Vector2(6.8f, 8f), 3.2f, 110, 715);
+        RubblePile(root, hurdles, "WestDebrisSkirt", new Vector2(-11f, -5f), new Vector2(7f, 11f), 0.25f, 45, 716);
+        RubblePile(root, hurdles, "EastDebrisSkirt", new Vector2(6f, 1f), new Vector2(8f, 12f), 0.2f, 50, 717);
         Prop(hurdles, "Furniture/Cupboard_01", -12.5f, -11f, 43f, 1.15f, 0.35f, roll: 90f);
         Prop(hurdles, "Furniture/Bench_Wooden_01", 7f, 12f, -28f, 1.3f, 0.4f, 145f);
         BrokenTimbers(hurdles, new Vector2(-9f, -1f), 9, 730);
