@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.ProBuilder;
+using UnityEngine.SceneManagement;
 
 public static class DecoratePrologue
 {
@@ -45,6 +46,7 @@ public static class DecoratePrologue
             switch (part)
             {
                 case 5: MonsterAftermath(deco); break;
+                case 6: CollapsedPassage(root, deco); break;
                 case 8: StairHall(root, deco, ceiling); break;
                 default: throw new NotSupportedException("Decoration is not implemented for this part yet.");
             }
@@ -117,6 +119,17 @@ public static class DecoratePrologue
 
     private static void Box(Transform parent, string name, Vector3 center, Vector3 size, Material material, bool solid = false, float yaw = 0f, float roll = 0f)
     {
+        if (name == "Roof")
+        {
+            ProBuilderMesh roof = ShapeGenerator.GenerateCube(PivotLocation.Center, size);
+            SceneManager.MoveGameObjectToScene(roof.gameObject, parent.gameObject.scene);
+            roof.name = name;
+            roof.transform.SetParent(parent, false);
+            roof.transform.localPosition = center;
+            ApplyStone(roof, material);
+            roof.gameObject.AddComponent<BoxCollider>().size = size;
+            return;
+        }
         GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
         box.name = name;
         box.transform.SetParent(parent, false);
@@ -225,6 +238,53 @@ public static class DecoratePrologue
         Lamp(lighting, -21f, 12f);
         Lamp(lighting, 5f, 6.8f);
         Extinguish(Prop(lighting, "Candlestick_Floor_02_Lit", -10f, -7f, 24f, 1.3f, roll: 90f));
+    }
+
+    private static void CollapsedPassage(GameObject root, Transform deco)
+    {
+        foreach (MeshRenderer prototype in root.transform.Find("Obstacles").GetComponentsInChildren<MeshRenderer>()) ReplaceBlock(prototype);
+        Transform collapse = Group(deco, "CollapsedFurniture");
+        foreach (float z in new[] { -25.3f, -21f })
+        {
+            Prop(collapse, "Furniture/Cupboard_02", -7.8f, z, 8f, 1.4f, roll: 90f);
+            Prop(collapse, "Furniture/Cupboard_01", -7.6f, z, -4f, 1.3f, 1.2f, 75f);
+        }
+        Prop(collapse, "Barrels_Preset_03", -9f, -29f, 15f, 1.7f);
+        Prop(collapse, "Furniture/Bench_Wooden_01", -5.5f, -27f, -15f, 1.6f, 1.4f, 110f);
+
+        Transform hurdles = Group(deco, "JumpHurdles");
+        int row = 0;
+        foreach (float z in new[] { -10.5f, -6.5f })
+        {
+            float[] columns = { -9.3f, -4.65f, 0f, 4.65f, 9.3f };
+            for (int i = 0; i < columns.Length; i++)
+                Prop(hurdles, i % 2 == 0 ? "Furniture/Cupboard_01" : "Furniture/Cupboard_03", columns[i], z + Mathf.Sin(i * 2f + row) * 0.3f,
+                    i == 0 || i == 4 ? 0f : (i % 2 == 0 ? -9f : 8f), 1.35f, roll: 90f);
+            Box(hurdles, "FallenTimber", new Vector3(0f, 0.13f, z - 1.2f), new Vector3(22.7f, 0.26f, 0.24f), Wood, true);
+            row++;
+        }
+        Prop(hurdles, "Furniture/Ladder_01", 3f, -16f, -28f, 1.3f, roll: 90f);
+        Box(hurdles, "BrokenDoorPlank", new Vector3(3f, 0.08f, -13f), new Vector3(3.4f, 0.16f, 0.3f), Wood, true, yaw: 26f);
+
+        Transform sides = Group(deco, "DamagedStorage");
+        foreach (float z in new[] { -16f, -1f, 8f, 28f })
+            Prop(sides, "Furniture/Cupboard_Preset_04", -10.3f, z, 0f, 1.4f);
+        foreach (float z in new[] { -27f, -16f, 4f, 10f, 29f })
+            Prop(sides, "Furniture/Cupboard_Preset_02", 10f, z, 180f, 1.35f);
+        Prop(sides, "Furniture/Cupboard_01", -1f, 23f, -16f, 1.4f, roll: 90f);
+        Prop(sides, "Furniture/Bench_Wooden_01", 4f, 29f, 20f, 1.5f, pitch: 160f);
+        Prop(sides, "Barrels_Preset_02", 6.5f, 13f, 20f, 1.6f);
+        Prop(sides, "Furniture/Drawer_01", -6f, 28.5f, 0f, 1.6f);
+        for (int i = 0; i < 8; i++) Scatter(sides, i % 2 == 0 ? -7f : 7f, -28f + i * 7.8f, i + 6);
+
+        Transform lights = Group(deco, "SurvivingLights");
+        Lamp(lights, 8.5f, -30f);
+        Lamp(lights, -10.5f, -14f, false);
+        Lamp(lights, 10f, -3f);
+        Lamp(lights, -9f, 14.5f);
+        Lamp(lights, 7f, 30f, false);
+        Lamp(lights, 8.5f, 26f);
+        Extinguish(Prop(lights, "Candlestick_Floor_02_Lit", 2f, -14f, 40f, 1.3f, roll: 90f));
     }
 
     private static void StairHall(GameObject root, Transform deco, float ceiling)
