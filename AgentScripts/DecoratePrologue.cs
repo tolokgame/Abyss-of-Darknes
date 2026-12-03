@@ -50,6 +50,7 @@ public static class DecoratePrologue
                 case 7: CollapsedHall(root, deco); break;
                 case 8: StairHall(root, deco, ceiling); break;
                 case 9: AbandonedSupplies(root, deco); break;
+                case 10: OrderedLibrary(root, deco); break;
                 default: throw new NotSupportedException("Decoration is not implemented for this part yet.");
             }
             Box(deco, "Roof", new Vector3(0f, ceiling + 0.15f, 0f), new Vector3(floor.size.x, 0.3f, floor.size.z), Floor, true);
@@ -388,6 +389,42 @@ public static class DecoratePrologue
         Lamp(lights, 17f, 0f);
         Lamp(lights, 5f, 15f);
         Lamp(lights, -16f, 17f);
+    }
+
+    private static void OrderedLibrary(GameObject root, Transform deco)
+    {
+        GameObject reference = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prototype Preffabs/levelPrototypes/FirstLevelPart4.prefab");
+        GameObject source = (GameObject)PrefabUtility.InstantiatePrefab(reference, root.scene);
+        PrefabUtility.UnpackPrefabInstance(source, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+        try
+        {
+            Transform contents = source.transform.Find("Deco");
+            UnityEngine.Object.DestroyImmediate(contents.Find("Roof").gameObject);
+            while (contents.childCount > 0) contents.GetChild(0).SetParent(deco, false);
+        }
+        finally { UnityEngine.Object.DestroyImmediate(source); }
+
+        Transform shelves = deco.Find("OrderedBookshelves");
+        foreach (Transform shelf in shelves)
+        {
+            Vector3 position = shelf.localPosition;
+            if (position.z > 15f) position.z += 0.75f;
+            if (position.z < -15f && Mathf.Abs(position.x - 26f) < 0.2f) position.x -= 3f;
+            shelf.localPosition = position;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(shelf);
+        }
+
+        Transform displays = deco.Find("QuietDisplays");
+        Transform key = root.transform.Find("PlaceHolderas/KeyPlaceHolder");
+        Vector3 keyPosition = deco.InverseTransformPoint(key.position);
+        GameObject keyDesk = Prop(displays, "Furniture/Table_01", keyPosition.x, keyPosition.z, 0f, 1.5f);
+        RaiseOnto(key, keyDesk);
+        Prop(displays, "Books And Alchemy/Book_01", keyPosition.x, keyPosition.z + 1f, 90f, 1.1f, 1.215f, solid: false);
+
+        Transform note = root.transform.Find("PlaceHolderas/NotePlaceHolder");
+        Vector3 notePosition = deco.InverseTransformPoint(note.position);
+        GameObject noteCabinet = Prop(displays, "Furniture/Drawer_01", notePosition.x, notePosition.z, -90f, 1.5f);
+        RaiseOnto(note, noteCabinet);
     }
 
     private static void StairHall(GameObject root, Transform deco, float ceiling)
