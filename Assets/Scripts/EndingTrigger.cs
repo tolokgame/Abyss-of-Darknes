@@ -14,6 +14,11 @@ public sealed class EndingTrigger : MonoBehaviour
     [SerializeField, Min(1f)] private int fontSize = 36;
     [SerializeField] private Color fontColor = Color.white;
 
+    [Header("Ending Music")]
+    [SerializeField] private AudioClip endingMusic;
+    [SerializeField] private bool playEndingMusic = true;
+    [SerializeField] private bool loopEndingMusic = true;
+
     [Header("Timing")]
     [SerializeField, Min(0f)] private float delayBeforeFade = 0.5f;
     [SerializeField, Min(0f)] private float fadeDuration = 2f;
@@ -65,8 +70,12 @@ public sealed class EndingTrigger : MonoBehaviour
     {
         EndingScreen screen = CreateEndingScreen();
 
-        // Ставимо гру на паузу замість небезпечного вимкнення всіх скриптів
+        DisableOtherGameScripts();
         Time.timeScale = 0f;
+        AudioListener.pause = true;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        StartEndingMusic();
 
         if (delayBeforeFade > 0f)
             yield return new WaitForSecondsRealtime(delayBeforeFade);
@@ -88,6 +97,34 @@ public sealed class EndingTrigger : MonoBehaviour
             screen.CreditsRect.anchoredPosition += Vector2.up * (scrollSpeed * Time.unscaledDeltaTime);
             yield return null;
         }
+    }
+
+    private void DisableOtherGameScripts()
+    {
+        MonoBehaviour[] behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
+        foreach (MonoBehaviour behaviour in behaviours)
+        {
+            if (behaviour == null || behaviour == this)
+                continue;
+
+            string assemblyName = behaviour.GetType().Assembly.GetName().Name;
+            if (assemblyName != "UnityEngine.UI" && assemblyName != "UnityEngine.EventSystems")
+                behaviour.enabled = false;
+        }
+    }
+
+    private void StartEndingMusic()
+    {
+        if (!playEndingMusic || endingMusic == null)
+            return;
+
+        GameObject musicObject = new GameObject("Ending Music");
+        AudioSource source = musicObject.AddComponent<AudioSource>();
+        source.clip = endingMusic;
+        source.loop = loopEndingMusic;
+        source.spatialBlend = 0f;
+        source.ignoreListenerPause = true;
+        source.Play();
     }
 
     private EndingScreen CreateEndingScreen()

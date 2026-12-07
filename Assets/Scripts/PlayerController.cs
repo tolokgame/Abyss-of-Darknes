@@ -5,7 +5,7 @@ public class PlayerController : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 5f;
-    public float jumpHeight = 2f;
+    [Min(0f)] public float jumpHeight = 1.2f;
     public float gravity = -9.81f;
     public float crouchHeight = 1f;
     public float crouchSpeed = 5f;
@@ -118,7 +118,11 @@ public class PlayerController : MonoBehaviour
 
         velocity.y += gravity * Time.deltaTime;
         finalMovement.y = velocity.y;
-        controller.Move(finalMovement * Time.deltaTime);
+        CollisionFlags collisionFlags = controller.Move(finalMovement * Time.deltaTime);
+        if ((collisionFlags & CollisionFlags.Above) != 0 && velocity.y > 0f)
+        {
+            velocity.y = 0f;
+        }
 
         if (cameraHolder != null)
         {

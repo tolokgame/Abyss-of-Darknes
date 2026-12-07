@@ -52721,9 +52721,21 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5573660137065202807, guid: bf1d9610cb199364fadc84e074d47601, type: 3}
+      propertyPath: StaminaDrain
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 5573660137065202807, guid: bf1d9610cb199364fadc84e074d47601, type: 3}
+      propertyPath: StaminaRegen
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 5573660137065202807, guid: bf1d9610cb199364fadc84e074d47601, type: 3}
       propertyPath: SliderStamina
       value: 
       objectReference: {fileID: 473687858}
+    - target: {fileID: 6372673586156874216, guid: bf1d9610cb199364fadc84e074d47601, type: 3}
+      propertyPath: gravity
+      value: -52.95
+      objectReference: {fileID: 0}
     - target: {fileID: 6372673586156874216, guid: bf1d9610cb199364fadc84e074d47601, type: 3}
       propertyPath: jumpSound
       value: 
@@ -52732,6 +52744,10 @@ PrefabInstance:
       propertyPath: walkSound
       value: 
       objectReference: {fileID: 8300000, guid: 4d11813f5983ce047873c94858e6a6c1, type: 3}
+    - target: {fileID: 6372673586156874216, guid: bf1d9610cb199364fadc84e074d47601, type: 3}
+      propertyPath: jumpHeight
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 7836145125190568956, guid: bf1d9610cb199364fadc84e074d47601, type: 3}
       propertyPath: m_Layer
       value: 8

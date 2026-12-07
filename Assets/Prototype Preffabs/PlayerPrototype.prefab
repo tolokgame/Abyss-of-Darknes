@@ -292,7 +292,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   moveSpeed: 10
-  jumpHeight: 3
+  jumpHeight: 1.2
   gravity: -9.81
   cameraHolder: {fileID: 6617875521774403956}
   mouseSensitivity: 2
