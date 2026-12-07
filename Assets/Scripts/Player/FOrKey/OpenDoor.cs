@@ -2,9 +2,12 @@ using UnityEngine;
 
 public class OpenDoor : MonoBehaviour
 {
+    [Header("Sounds")]
+    [SerializeField] private AudioClip doorOpeningSound;
+
     private Animator doorAnimator;
 
-    void Start()
+    private void Start()
     {
         doorAnimator = GetComponent<Animator>();
     }
@@ -14,11 +17,16 @@ public class OpenDoor : MonoBehaviour
         if (doorAnimator != null)
         {
             doorAnimator.SetTrigger("Open");
-            Debug.Log("Двері відчиняються через функцію OpenTheDoor!");
+            if (doorOpeningSound != null)
+            {
+                AudioSource.PlayClipAtPoint(doorOpeningSound, transform.position);
+            }
+
+            Debug.Log("The door opening animation was triggered.");
         }
         else
         {
-            Debug.LogError("На дверях немає компонента Animator!");
+            Debug.LogError("No Animator component was found on the door.");
         }
     }
 }
