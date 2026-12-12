@@ -10,6 +10,7 @@ public class Checkpoint : MonoBehaviour
     [SerializeField] private Transform respawnPoint;
     [SerializeField] private string playerTag = "Player";
     [SerializeField] private bool oneTimeActivation = true;
+    [SerializeField] private bool reloadSceneOnRespawn;
 
     [Header("Effects")]
     [SerializeField] private CheckpointVisual visual;
@@ -63,7 +64,7 @@ public class Checkpoint : MonoBehaviour
         activated = true;
 
         CheckpointManager.Instance.SetPlayer(playerTransform);
-        CheckpointManager.Instance.SetCheckpoint(respawnPoint);
+        CheckpointManager.Instance.SetCheckpoint(respawnPoint, reloadSceneOnRespawn);
 
         if (visual != null)
             visual.Activate();

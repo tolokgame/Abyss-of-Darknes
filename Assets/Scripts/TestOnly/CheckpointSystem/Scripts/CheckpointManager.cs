@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Stores the last activated checkpoint and respawns the player there.
@@ -28,6 +29,7 @@ public class CheckpointManager : MonoBehaviour
     private Vector3 checkpointPosition;
     private Quaternion checkpointRotation = Quaternion.identity;
     private bool hasCheckpoint;
+    private bool reloadSceneOnRespawn;
     private bool playerIsDead;
     private GameObject playerPrefabOverride;
 
@@ -36,6 +38,7 @@ public class CheckpointManager : MonoBehaviour
     private const string PY = ".PY";
     private const string PZ = ".PZ";
     private const string RY = ".RY";
+    private const string ReloadScene = ".ReloadScene";
 
     public bool HasCheckpoint => hasCheckpoint;
     public bool PlayerIsDead => playerIsDead;
@@ -51,11 +54,26 @@ public class CheckpointManager : MonoBehaviour
         }
 
         Instance = this;
+        SceneManager.sceneLoaded += OnSceneLoaded;
 
         if (persistBetweenScenes)
             DontDestroyOnLoad(gameObject);
 
         LoadCheckpoint();
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (Instance == this)
+            Instance = null;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        GameObject scenePlayer = GameObject.FindGameObjectWithTag("Player");
+        player = scenePlayer != null ? scenePlayer.transform : null;
+        playerIsDead = false;
     }
 
     private void Update()
@@ -76,11 +94,17 @@ public class CheckpointManager : MonoBehaviour
 
     public void SetCheckpoint(Transform checkpoint)
     {
+        SetCheckpoint(checkpoint, false);
+    }
+
+    public void SetCheckpoint(Transform checkpoint, bool reloadScene)
+    {
         if (checkpoint == null)
             return;
 
         checkpointPosition = checkpoint.position;
         checkpointRotation = checkpoint.rotation;
+        reloadSceneOnRespawn = reloadScene;
         hasCheckpoint = true;
 
         SaveCheckpoint();
@@ -113,6 +137,13 @@ public class CheckpointManager : MonoBehaviour
         if (!hasCheckpoint)
         {
             Debug.LogWarning("CheckpointManager: no checkpoint has been activated yet.");
+            return;
+        }
+
+        if (reloadSceneOnRespawn)
+        {
+            playerIsDead = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             return;
         }
 
@@ -171,6 +202,7 @@ public class CheckpointManager : MonoBehaviour
         PlayerPrefs.SetFloat(Key(PY), checkpointPosition.y);
         PlayerPrefs.SetFloat(Key(PZ), checkpointPosition.z);
         PlayerPrefs.SetFloat(Key(RY), checkpointRotation.eulerAngles.y);
+        PlayerPrefs.SetInt(Key(ReloadScene), reloadSceneOnRespawn ? 1 : 0);
 
         if (saveImmediately)
             PlayerPrefs.Save();
@@ -193,6 +225,7 @@ public class CheckpointManager : MonoBehaviour
             0f,
             PlayerPrefs.GetFloat(Key(RY)),
             0f);
+        reloadSceneOnRespawn = PlayerPrefs.GetInt(Key(ReloadScene), 0) == 1;
 
         hasCheckpoint = true;
     }
@@ -207,6 +240,7 @@ public class CheckpointManager : MonoBehaviour
         PlayerPrefs.DeleteKey(Key(PY));
         PlayerPrefs.DeleteKey(Key(PZ));
         PlayerPrefs.DeleteKey(Key(RY));
+        PlayerPrefs.DeleteKey(Key(ReloadScene));
         PlayerPrefs.Save();
     }
 }

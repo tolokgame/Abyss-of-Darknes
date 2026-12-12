@@ -15,6 +15,9 @@ public class Flashlight : MonoBehaviour
     [SerializeField, Range(0f, 179f)] private float innerSpotAngle = 22f;
     [SerializeField, Min(0f)] private float intensity = 100f;
 
+    [Header("Sounds")]
+    [SerializeField] private AudioClip flashlightSound;
+
     private Light flashlight;
 
     public static IReadOnlyCollection<Flashlight> ActiveFlashlights => activeFlashlights;
@@ -51,6 +54,10 @@ public class Flashlight : MonoBehaviour
         if (Input.GetKeyDown(toggleKey))
         {
             flashlight.enabled = !flashlight.enabled;
+            if (flashlightSound != null)
+            {
+                AudioSource.PlayClipAtPoint(flashlightSound, transform.position);
+            }
         }
     }
 }
