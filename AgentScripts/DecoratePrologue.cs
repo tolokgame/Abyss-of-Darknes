@@ -59,6 +59,7 @@ public static class DecoratePrologue
             switch (part)
             {
                 case 1: CleanEntrance(root, deco); break;
+                case 2: PrayerHall(root, deco); break;
                 case 5: MonsterAftermath(deco); break;
                 case 6: CollapsedPassage(root, deco); break;
                 case 7: CollapsedHall(root, deco); break;
@@ -263,6 +264,171 @@ public static class DecoratePrologue
             new Vector2(-18f, 19f), new Vector2(14f, 19f), new Vector2(41f, 19f),
             new Vector2(31f, -18f), new Vector2(31f, 4f), new Vector2(41f, -8f)
         }) Lamp(lights, point.x, point.y);
+    }
+
+    private static ProBuilderMesh BeveledStone(Transform parent, string name, Vector3 center, Vector3 size, Material material)
+    {
+        float x = size.x * 0.5f;
+        float z = size.z * 0.5f;
+        float cut = Mathf.Min(x, z) * 0.22f;
+        Vector2[] outline =
+        {
+            new Vector2(-x + cut, -z), new Vector2(x - cut, -z), new Vector2(x, -z + cut), new Vector2(x, z - cut),
+            new Vector2(x - cut, z), new Vector2(-x + cut, z), new Vector2(-x, z - cut), new Vector2(-x, -z + cut)
+        };
+        List<Vector3> vertices = new List<Vector3>();
+        for (int layer = 0; layer < 2; layer++)
+            foreach (Vector2 point in outline) vertices.Add(new Vector3(point.x, (layer - 0.5f) * size.y, point.y));
+        vertices.Add(new Vector3(0f, -size.y * 0.5f, 0f));
+        vertices.Add(new Vector3(0f, size.y * 0.5f, 0f));
+        List<Face> faces = new List<Face>();
+        for (int i = 0; i < 8; i++)
+        {
+            int next = (i + 1) % 8;
+            faces.Add(new Face(new[] { i, i + 8, next + 8, i, next + 8, next }));
+            faces.Add(new Face(new[] { 16, i, next }));
+            faces.Add(new Face(new[] { 17, next + 8, i + 8 }));
+        }
+        ProBuilderMesh mesh = CreateSeparatedMesh(vertices, faces);
+        SceneManager.MoveGameObjectToScene(mesh.gameObject, parent.gameObject.scene);
+        mesh.name = name;
+        mesh.transform.SetParent(parent, false);
+        mesh.transform.localPosition = center;
+        ApplyStone(mesh, material);
+        MeshCollider collider = mesh.gameObject.AddComponent<MeshCollider>();
+        collider.sharedMesh = mesh.GetComponent<MeshFilter>().sharedMesh;
+        collider.convex = true;
+        return mesh;
+    }
+
+    private static ProBuilderMesh CreateSeparatedMesh(IList<Vector3> vertices, IList<Face> faces)
+    {
+        // Auto UVs need separate vertex indices on adjoining faces with different projection planes.
+        List<Vector3> positions = new List<Vector3>();
+        List<Face> separated = new List<Face>();
+        foreach (Face face in faces)
+        {
+            Dictionary<int, int> remap = new Dictionary<int, int>();
+            int[] indices = new int[face.indexes.Count];
+            for (int i = 0; i < indices.Length; i++)
+            {
+                int original = face.indexes[i];
+                if (!remap.TryGetValue(original, out int index))
+                {
+                    index = positions.Count;
+                    positions.Add(vertices[original]);
+                    remap.Add(original, index);
+                }
+                indices[i] = index;
+            }
+            separated.Add(new Face(indices));
+        }
+        return ProBuilderMesh.Create(positions, separated);
+    }
+
+    private static void ReliefDisk(Transform parent, string name, Vector3 center, float diameter, float thickness, Material material)
+    {
+        GameObject disk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        disk.name = name;
+        disk.transform.SetParent(parent, false);
+        disk.transform.localPosition = center;
+        disk.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        disk.transform.localScale = new Vector3(diameter, thickness * 0.5f, diameter);
+        disk.GetComponent<MeshRenderer>().sharedMaterial = material;
+        UnityEngine.Object.DestroyImmediate(disk.GetComponent<Collider>());
+    }
+
+    public static string BuildPrayerAltar()
+    {
+        string folder = "Assets/Prefabs/LevelDecoration";
+        Directory.CreateDirectory(folder);
+        AssetDatabase.Refresh();
+        string bronzePath = folder + "/PrayerAltarBronze.mat";
+        Material bronze = AssetDatabase.LoadAssetAtPath<Material>(bronzePath);
+        if (bronze == null)
+        {
+            bronze = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            bronze.name = "PrayerAltarBronze";
+            bronze.SetColor("_BaseColor", new Color(0.3f, 0.21f, 0.085f));
+            bronze.SetFloat("_Metallic", 0.65f);
+            bronze.SetFloat("_Smoothness", 0.28f);
+            AssetDatabase.CreateAsset(bronze, bronzePath);
+        }
+        GameObject altar = new GameObject("PrayerAltar");
+        try
+        {
+            Transform model = altar.transform;
+            BeveledStone(model, "Foundation", new Vector3(0f, 0.22f, 0f), new Vector3(12f, 0.44f, 9.5f), Floor);
+            BeveledStone(model, "UpperPlinth", new Vector3(0f, 0.59f, 0f), new Vector3(11.4f, 0.3f, 8.9f), Wall);
+            BeveledStone(model, "AltarFooting", new Vector3(0f, 0.97f, -0.6f), new Vector3(8.8f, 0.46f, 4.2f), Floor);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                BeveledStone(model, "ColumnFoot", new Vector3(side * 2.7f, 1.37f, -0.7f), new Vector3(1.9f, 0.34f, 2.3f), Wall);
+                BeveledStone(model, "CarvedSupport", new Vector3(side * 2.7f, 2.35f, -0.7f), new Vector3(1.25f, 1.62f, 1.8f), Wall);
+                BeveledStone(model, "ColumnCapital", new Vector3(side * 2.7f, 3.35f, -0.7f), new Vector3(2f, 0.38f, 2.4f), Floor);
+                Box(model, "SupportInlay", new Vector3(side * 2.7f, 2.35f, -1.64f), new Vector3(0.16f, 1.3f, 0.06f), bronze);
+            }
+            BeveledStone(model, "OfferingStone", new Vector3(0f, 3.82f, -0.65f), new Vector3(9.1f, 0.56f, 3.6f), Floor);
+            BeveledStone(model, "CarvedBackstone", new Vector3(0f, 4.1f, 2.6f), new Vector3(8.2f, 6.72f, 0.8f), Wall);
+            BeveledStone(model, "BackstoneCornice", new Vector3(0f, 7.57f, 2.6f), new Vector3(9.1f, 0.34f, 1.2f), Floor);
+            Vector3[] pedimentVertices =
+            {
+                new Vector3(-4.55f, 7.74f, 2f), new Vector3(4.55f, 7.74f, 2f), new Vector3(0f, 9.04f, 2f),
+                new Vector3(-4.55f, 7.74f, 3.2f), new Vector3(4.55f, 7.74f, 3.2f), new Vector3(0f, 9.04f, 3.2f)
+            };
+            ProBuilderMesh pediment = CreateSeparatedMesh(pedimentVertices, new[]
+            {
+                new Face(new[] { 0, 2, 1 }), new Face(new[] { 3, 4, 5 }),
+                new Face(new[] { 0, 1, 4, 0, 4, 3 }), new Face(new[] { 1, 2, 5, 1, 5, 4 }), new Face(new[] { 2, 0, 3, 2, 3, 5 })
+            });
+            pediment.name = "TriangularPediment";
+            pediment.transform.SetParent(model, false);
+            ApplyStone(pediment, Wall);
+            ReliefDisk(model, "BronzeMedallionRim", new Vector3(0f, 5.6f, 2.08f), 2.8f, 0.18f, bronze);
+            ReliefDisk(model, "StoneMedallionFace", new Vector3(0f, 5.6f, 1.93f), 2.35f, 0.12f, Floor);
+            Box(model, "GeometricEmblem", new Vector3(0f, 5.6f, 1.83f), new Vector3(0.86f, 0.86f, 0.1f), bronze, roll: 45f);
+            foreach (float side in new[] { -1f, 1f })
+                Prop(model, "Candlestick_01", side * 3.35f, -0.65f, 0f, 1.4f, 4.1f, solid: false);
+            string path = folder + "/PrayerAltar.prefab";
+            PrefabUtility.SaveAsPrefabAsset(altar, path);
+            return path;
+        }
+        finally { UnityEngine.Object.DestroyImmediate(altar); }
+    }
+
+    private static void PrayerHall(GameObject root, Transform deco)
+    {
+        string altarPath = "Assets/Prefabs/LevelDecoration/PrayerAltar.prefab";
+        GameObject altarAsset = AssetDatabase.LoadAssetAtPath<GameObject>(altarPath);
+        if (altarAsset == null)
+        {
+            BuildPrayerAltar();
+            altarAsset = AssetDatabase.LoadAssetAtPath<GameObject>(altarPath);
+        }
+        Transform layout = Group(deco, "SymmetricPrayerHall");
+        layout.position = root.transform.position;
+        Bounds pedestal = root.transform.Find("ForStatue").GetComponent<MeshRenderer>().bounds;
+        Vector3 center = root.transform.InverseTransformPoint(pedestal.center);
+        float top = pedestal.max.y - root.transform.position.y;
+        GameObject altar = (GameObject)PrefabUtility.InstantiatePrefab(altarAsset, layout);
+        altar.transform.localPosition = new Vector3(center.x, top, center.z);
+        altar.transform.localRotation = Quaternion.identity;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(altar.transform);
+
+        float front = center.z - pedestal.extents.z;
+        for (int i = 0; i < 16; i++)
+        {
+            float stepHeight = top * (i + 1) / 16f;
+            float depth = (16 - i) * 0.38f;
+            BeveledStone(layout, "PrayerStair" + (i + 1), new Vector3(center.x, stepHeight * 0.5f, front - depth * 0.5f), new Vector3(7.4f, stepHeight, depth), Floor);
+        }
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Lamp(layout, center.x + side * 6.4f, center.z - 6.2f, bottom: top);
+            Lamp(layout, center.x + side * 6.4f, center.z + 6.2f, bottom: top);
+            Prop(layout, "Furniture/Bench_Wooden_01", center.x + side * 8.5f, front - 7.8f, 90f, 1.8f);
+            Lamp(layout, center.x + side * 11f, front - 6.5f);
+        }
     }
 
     private static void MonsterAftermath(Transform deco)
