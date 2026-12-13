@@ -60,6 +60,8 @@ public static class DecoratePrologue
             {
                 case 1: CleanEntrance(root, deco); break;
                 case 2: PrayerHall(root, deco); break;
+                case 3: AssemblyHall(root, deco); ceiling = 18.51f; break;
+                case 4: break; // This transition corridor only needs stone materials and a roof.
                 case 5: MonsterAftermath(deco); break;
                 case 6: CollapsedPassage(root, deco); break;
                 case 7: CollapsedHall(root, deco); break;
@@ -428,6 +430,155 @@ public static class DecoratePrologue
             Lamp(layout, center.x + side * 6.4f, center.z + 6.2f, bottom: top);
             Prop(layout, "Furniture/Bench_Wooden_01", center.x + side * 8.5f, front - 7.8f, 90f, 1.8f);
             Lamp(layout, center.x + side * 11f, front - 6.5f);
+        }
+    }
+
+    private static void StoneBox(Transform parent, string name, Vector3 center, Vector3 size, Material material)
+    {
+        ProBuilderMesh mesh = ShapeGenerator.GenerateCube(PivotLocation.Center, size);
+        SceneManager.MoveGameObjectToScene(mesh.gameObject, parent.gameObject.scene);
+        mesh.name = name;
+        mesh.transform.SetParent(parent, false);
+        mesh.transform.localPosition = center;
+        ApplyStone(mesh, material);
+        mesh.gameObject.AddComponent<BoxCollider>().size = size;
+    }
+
+    private static void ResizeGeometry(GameObject root, ProBuilderMesh mesh, Bounds target)
+    {
+        Bounds current = mesh.GetComponent<MeshRenderer>().bounds;
+        current.center = root.transform.InverseTransformPoint(current.center);
+        List<Vector3> positions = new List<Vector3>();
+        foreach (Vector3 vertex in mesh.positions)
+        {
+            Vector3 point = root.transform.InverseTransformPoint(mesh.transform.TransformPoint(vertex));
+            Vector3 fraction = new Vector3((point.x - current.min.x) / current.size.x, (point.y - current.min.y) / current.size.y, (point.z - current.min.z) / current.size.z);
+            Vector3 desired = target.min + Vector3.Scale(fraction, target.size);
+            positions.Add(mesh.transform.InverseTransformPoint(root.transform.TransformPoint(desired)));
+        }
+        mesh.positions = positions;
+        mesh.ToMesh();
+        mesh.Refresh();
+        MeshCollider collider = mesh.GetComponent<MeshCollider>();
+        if (collider != null) collider.sharedMesh = mesh.GetComponent<MeshFilter>().sharedMesh;
+        EditorUtility.SetDirty(mesh);
+    }
+
+    private static void GalleryRail(Transform parent, Vector3 start, Vector3 end)
+    {
+        Material bronze = AssetDatabase.LoadAssetAtPath<Material>("Assets/Prefabs/LevelDecoration/PrayerAltarBronze.mat");
+        Vector3 delta = end - start;
+        int spans = Mathf.CeilToInt(delta.magnitude / 4f);
+        Rod(parent, "GalleryHandrail", start + Vector3.up * 1.1f, end + Vector3.up * 1.1f, 0.09f, bronze);
+        Rod(parent, "GalleryLowerRail", start + Vector3.up * 0.45f, end + Vector3.up * 0.45f, 0.055f, bronze);
+        for (int i = 0; i <= spans; i++)
+        {
+            Vector3 point = Vector3.Lerp(start, end, i / (float)spans);
+            Box(parent, "GalleryBaluster", point + Vector3.up * 0.54f, new Vector3(0.1f, 1.08f, 0.1f), bronze, true);
+        }
+        Box(parent, "GalleryGuard", (start + end) * 0.5f + Vector3.up * 0.58f,
+            Mathf.Abs(delta.x) > Mathf.Abs(delta.z) ? new Vector3(delta.magnitude, 1.16f, 0.12f) : new Vector3(0.12f, 1.16f, delta.magnitude), bronze);
+        // The visible open railing has one simple collision shape along its full length.
+        GameObject guard = parent.GetChild(parent.childCount - 1).gameObject;
+        guard.GetComponent<MeshRenderer>().enabled = false;
+        guard.AddComponent<BoxCollider>();
+    }
+
+    private static void AssemblyChandelier(Transform parent, MeshRenderer prototype)
+    {
+        Bounds bounds = prototype.bounds;
+        Vector3 center = parent.InverseTransformPoint(bounds.center);
+        prototype.enabled = false;
+        Transform fixture = Group(parent, "AssemblyChandelier");
+        fixture.localPosition = center;
+        Material bronze = AssetDatabase.LoadAssetAtPath<Material>("Assets/Prefabs/LevelDecoration/PrayerAltarBronze.mat");
+        float top = bounds.extents.y;
+        Box(fixture, "LandingDeck", new Vector3(0f, top - 0.1f, 0f), new Vector3(bounds.size.x, 0.2f, bounds.size.z), Wood);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Box(fixture, "BronzeFrame", new Vector3(side * (bounds.extents.x - 0.07f), top - 0.18f, 0f), new Vector3(0.14f, 0.3f, bounds.size.z), bronze);
+            Box(fixture, "BronzeFrame", new Vector3(0f, top - 0.18f, side * (bounds.extents.z - 0.07f)), new Vector3(bounds.size.x, 0.3f, 0.14f), bronze);
+            foreach (float other in new[] { -1f, 1f })
+            {
+                Vector3 corner = new Vector3(side * (bounds.extents.x - 0.32f), top, other * (bounds.extents.z - 0.32f));
+                Rod(fixture, "Suspension", corner, new Vector3(corner.x * 0.35f, 18.5f - center.y, corner.z * 0.35f), 0.045f, bronze);
+                Rod(fixture, "Underframe", new Vector3(0f, -top + 0.2f, 0f), corner + Vector3.down * 0.3f, 0.09f, bronze);
+                Prop(fixture, "Candlestick_01", corner.x, corner.z, 0f, 0.8f, top, solid: false);
+            }
+        }
+        Transform glow = Group(fixture, "WarmLight");
+        glow.localPosition = new Vector3(0f, top + 0.4f, 0f);
+        Light light = glow.gameObject.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.range = 8f;
+        light.intensity = 1.4f;
+        light.color = new Color(1f, 0.75f, 0.45f);
+    }
+
+    private static void AssemblyHall(GameObject root, Transform deco)
+    {
+        Transform structure = Group(deco, "CompletedUpperStorey");
+        structure.position = root.transform.position;
+        string[] exterior = { "Wall (8)", "Wall (9)", "Wall (10)", "Wall (20)", "Wall (21)", "Wall (25)", "Wall (26)" };
+        foreach (string name in exterior)
+        {
+            ProBuilderMesh mesh = root.transform.Find("Walls/" + name).GetComponent<ProBuilderMesh>();
+            Bounds bounds = mesh.GetComponent<MeshRenderer>().bounds;
+            bounds.center = root.transform.InverseTransformPoint(bounds.center);
+            Vector3 minimum = bounds.min;
+            Vector3 maximum = bounds.max;
+            maximum.y = 18.5f;
+            if (name == "Wall (26)") { minimum.z = -31.63f; maximum.z = -30.63f; }
+            if (name == "Wall (25)") { minimum.z = -33.405f; maximum.z = 34.455f; }
+            Bounds target = new Bounds();
+            target.SetMinMax(minimum, maximum);
+            ResizeGeometry(root, mesh, target);
+        }
+        foreach (string name in new[] { "Wall (22)", "Wall (23)" })
+            ApplyStone(root.transform.Find("Walls/" + name).GetComponent<ProBuilderMesh>(), Floor);
+        ReplaceBlock(root.transform.Find("Walls/Wall (27)").GetComponent<MeshRenderer>());
+        StoneBox(structure, "NorthWallJunction", new Vector3(45.385f, 9.18f, 32.18f), new Vector3(3.07f, 18.64f, 4.55f), Wall);
+        StoneBox(structure, "SouthWallJunction", new Vector3(55.32f, 9.18f, -31.13f), new Vector3(22.94f, 18.64f, 4.55f), Wall);
+        StoneBox(structure, "UpperEntranceHeader", new Vector3(-65.74f, 13.77f, -1.39f), new Vector3(4.55f, 9.46f, 31.38f), Wall);
+        StoneBox(structure, "UpperExitHeader", new Vector3(69.6025f, 13.77f, 32.18f), new Vector3(12.165f, 9.46f, 4.55f), Wall);
+        StoneBox(structure, "AnnexUpperFloor", new Vector3(59.7675f, 7.69f, 0.525f), new Vector3(31.835f, 2.7f, 58.76f), Floor);
+        StoneBox(structure, "AnnexUpperPartition", new Vector3(59.25f, 13.77f, 0.525f), new Vector3(32.87f, 9.46f, 0.5f), Wall);
+        StoneBox(structure, "StairLanding", new Vector3(43.115f, 9.04f, 1.286f), new Vector3(1.47f, 0.12f, 7.96f), Floor);
+        StoneBox(structure, "SouthAnnexGalleryWall", new Vector3(43.85f, 13.77f, -8.2925f), new Vector3(0.5f, 9.46f, 17.635f), Wall);
+        GalleryRail(structure, new Vector3(-53.2f, 9.04f, 13.19f), new Vector3(43.85f, 9.04f, 13.19f));
+        GalleryRail(structure, new Vector3(-53.2f, 9.04f, -17.11f), new Vector3(43.85f, 9.04f, -17.11f));
+        GalleryRail(structure, new Vector3(43.85f, 9.04f, 5.266f), new Vector3(43.85f, 9.04f, 13.19f));
+        GalleryRail(structure, new Vector3(42.38f, 9.1f, -2.694f), new Vector3(43.85f, 9.1f, -2.694f));
+        GalleryRail(structure, new Vector3(42.38f, 9.1f, 5.266f), new Vector3(43.85f, 9.1f, 5.266f));
+
+        Transform chandeliers = Group(deco, "AssemblyChandeliers");
+        chandeliers.position = root.transform.position;
+        foreach (MeshRenderer prototype in root.transform.Find("Cubes").GetComponentsInChildren<MeshRenderer>()) AssemblyChandelier(chandeliers, prototype);
+
+        Transform furniture = Group(deco, "AssemblyRooms");
+        furniture.position = root.transform.position;
+        foreach (float x in new[] { -59f, -47f, -34f, -22f, -8f, 7f, 23f, 38f, 54f, 70f })
+            Prop(furniture, "Furniture/Cupboard_Preset_03", x, -27.5f, -90f, 1.5f);
+        foreach (float x in new[] { -58f, -43f, -25f, -10f, 8f, 23f, 38f, 54f, 70f })
+            Prop(furniture, "Furniture/Cupboard_Preset_05", x, 28f, 90f, 1.5f);
+        foreach (float x in new[] { -52f, -38f, -17f, 11f, 32f, 55f, 71f }) ReadingTable(furniture, x, -23f);
+        foreach (float x in new[] { -55f, -37f, -19f, 14f, 33f, 54f, 70f }) ReadingTable(furniture, x, 22.5f);
+        ReadingTable(furniture, -38f, -0.5f);
+        ReadingTable(furniture, -15f, -0.5f);
+        foreach (float x in new[] { -49f, -35f, -21f, -7f, 7f, 21f, 35f, 53f, 70f })
+            Prop(furniture, "Furniture/Cupboard_Preset_05", x, -27.5f, -90f, 1.5f, 9.04f);
+        foreach (float x in new[] { -59f, -45f, -31f, -17f, -3f, 11f, 25f, 39f, 54f, 70f })
+            Prop(furniture, "Furniture/Cupboard_Preset_03", x, 28f, 90f, 1.5f, 9.04f);
+        foreach (float x in new[] { -50f, -27f, -3f, 22f, 53f, 70f }) ReadingTable(furniture, x, 20.4f, 9.04f);
+        foreach (float x in new[] { -45f, -20f, 3f, 27f, 52f, 70f }) ReadingTable(furniture, x, -22.2f, 9.04f);
+        Transform lights = Group(deco, "TwoStoreyLighting");
+        lights.position = root.transform.position;
+        foreach (float x in new[] { -60f, -31f, 0f, 29f, 59f })
+        {
+            Lamp(lights, x, 25f);
+            Lamp(lights, x, -25.5f);
+            Lamp(lights, x, 25f, bottom: 9.04f);
+            Lamp(lights, x == -60f ? -52f : x, -25.5f, bottom: 9.04f);
         }
     }
 
@@ -859,6 +1010,43 @@ public static class DecoratePrologue
         }
     }
 
+    public static string IntegrateOpeningScene()
+    {
+        Scene scene = SceneManager.GetSceneByPath("Assets/Scenes/Prologue/Prologue.unity");
+        if (!scene.isLoaded) throw new InvalidOperationException("Open the Prologue scene first.");
+        int meshes = 0;
+        int materials = 0;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        foreach (Transform part in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (part.name != "PrologueAlpha1" && part.name != "PrologueAlpha2" &&
+                part.name != "PrologueAlpha3" && part.name != "PrologueAlpha4") continue;
+            foreach (ProBuilderMesh mesh in part.GetComponentsInChildren<ProBuilderMesh>(true))
+            {
+                string path = AnimationUtility.CalculateTransformPath(mesh.transform, part);
+                if (path.StartsWith("Corridor/")) continue;
+                foreach (Component component in mesh.GetComponents<Component>())
+                {
+                    if (!(component is MeshFilter) && !(component is MeshCollider) && !(component is ProBuilderMesh)) continue;
+                    UnityEngine.Object source = PrefabUtility.GetCorrespondingObjectFromSource(component);
+                    if (source == null || AssetDatabase.GetAssetPath(source) != PrefabPath(int.Parse(part.name.Substring(13)))) continue;
+                    SerializedProperty property = new SerializedObject(component).FindProperty("m_Mesh");
+                    if (!property.prefabOverride) continue;
+                    PrefabUtility.RevertPropertyOverride(property, InteractionMode.AutomatedAction);
+                    meshes++;
+                }
+                MeshRenderer renderer = mesh.GetComponent<MeshRenderer>();
+                if (renderer.sharedMaterial == null || renderer.sharedMaterial.name != "ProBuilderDefault") continue;
+                Undo.RecordObject(renderer, "Apply opening corridor stone material");
+                renderer.sharedMaterial = Wall;
+                if (PrefabUtility.IsPartOfPrefabInstance(renderer)) PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                materials++;
+            }
+        }
+        EditorSceneManager.MarkSceneDirty(scene);
+        return "Updated open scene without saving unrelated pending edits: " + meshes + " mesh overrides, " + materials + " materials.";
+    }
+
     public static string Preview(int part, float x, float y, float z, float pitch, float yaw, float size)
     {
         PrefabStage stage = PrefabStageUtility.OpenPrefab(PrefabPath(part));
@@ -883,9 +1071,19 @@ public static class DecoratePrologue
         RenderTexture oldTarget = camera.targetTexture;
         RenderTexture target = RenderTexture.GetTemporary(1600, 1000, 24);
         Texture2D pixels = new Texture2D(1600, 1000, TextureFormat.RGB24, false);
+        Dictionary<Renderer, bool> markers = new Dictionary<Renderer, bool>();
         try
         {
             if (overview) roof.forceRenderingOff = true;
+            foreach (Transform marker in stage.prefabContentsRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (marker.name.IndexOf("PlaceHolder", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                foreach (Renderer renderer in marker.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!markers.ContainsKey(renderer)) markers.Add(renderer, renderer.forceRenderingOff);
+                    renderer.forceRenderingOff = true;
+                }
+            }
             RenderSettings.fog = false;
             camera.targetTexture = target;
             camera.Render();
@@ -899,6 +1097,7 @@ public static class DecoratePrologue
         finally
         {
             roof.forceRenderingOff = hidden;
+            foreach (KeyValuePair<Renderer, bool> marker in markers) marker.Key.forceRenderingOff = marker.Value;
             RenderSettings.fog = fog;
             camera.targetTexture = oldTarget;
             RenderTexture.active = previous;
