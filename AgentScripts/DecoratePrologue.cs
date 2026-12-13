@@ -61,7 +61,10 @@ public static class DecoratePrologue
                 case 1: CleanEntrance(root, deco); break;
                 case 2: PrayerHall(root, deco); break;
                 case 3: AssemblyHall(root, deco); ceiling = 18.51f; break;
-                case 4: break; // This transition corridor only needs stone materials and a roof.
+                case 4:
+                    Lamp(deco, -5.3f, -18f);
+                    Lamp(deco, 5.3f, 15f);
+                    break;
                 case 5: MonsterAftermath(deco); break;
                 case 6: CollapsedPassage(root, deco); break;
                 case 7: CollapsedHall(root, deco); break;
@@ -236,9 +239,9 @@ public static class DecoratePrologue
         Prop(layout, "Furniture/Cupboard_Preset_03", -64f, -8.8f, 0f, 1.4f);
         Prop(layout, "Furniture/Bench_Wooden_01", -60f, -6.1f, 0f, 1.4f);
         foreach (float x in new[] { -59f, -44f, -28f, -13f, 22f, 37f })
-            Prop(layout, "Furniture/Cupboard_Preset_03", x, -41f, -90f, 1.45f);
+            Prop(layout, x == -44f ? "Furniture/Drawer_Preset_01" : x == 22f ? "Furniture/Shelf_Preset_02" : "Furniture/Cupboard_Preset_03", x, -41f, -90f, 1.45f);
         foreach (float x in new[] { -57f, -40f, -23f, -6f, 22f, 39f })
-            Prop(layout, "Furniture/Cupboard_Preset_05", x, 21.5f, 90f, 1.45f);
+            Prop(layout, x == -40f ? "Furniture/Shelf_Preset_03" : x == 22f ? "Furniture/Cupboard_Preset_09" : "Furniture/Cupboard_Preset_05", x, 21.5f, 90f, 1.45f);
         foreach (float x in new[] { -42f, -30f, -7f })
             Prop(layout, "Furniture/Cupboard_Preset_03", x, 7f, 90f, 1.4f);
         foreach (float x in new[] { -41f, -25f, 4f, 18f, 28f })
@@ -246,14 +249,17 @@ public static class DecoratePrologue
         foreach (float x in new[] { 18f, 28f })
             Prop(layout, "Furniture/Cupboard_Preset_03", x, 7f, 90f, 1.4f);
         ReadingTable(layout, -36f, -32.7f);
-        ReadingTable(layout, -13f, -32.7f);
+        Prop(layout, "Barrels_Preset_02", -13f, -39f, 0f, 1.45f);
+        Prop(layout, "Treasure_Chest_01", -18f, -40.3f, 0f, 1.3f);
         ReadingTable(layout, 28f, -32.7f);
         ReadingTable(layout, -35f, -5f);
         ReadingTable(layout, -10f, -5f);
         ReadingTable(layout, -45f, 16f);
-        ReadingTable(layout, -5f, 16f);
+        Prop(layout, "Furniture/Bench_01", -5f, 18.6f, 180f, 1.5f);
+        Prop(layout, "Furniture/Drawer_01", 0f, 19.5f, 180f, 1.4f);
         ReadingTable(layout, 26f, 16f);
         ReadingTable(layout, 22f, 0f);
+        Prop(layout, "Barrels_Preset_01", 42f, -18f, 90f, 1.35f);
 
         Transform lights = Group(deco, "EntranceLighting");
         lights.position = root.transform.position;
@@ -430,6 +436,8 @@ public static class DecoratePrologue
             Lamp(layout, center.x + side * 6.4f, center.z + 6.2f, bottom: top);
             Prop(layout, "Furniture/Bench_Wooden_01", center.x + side * 8.5f, front - 7.8f, 90f, 1.8f);
             Lamp(layout, center.x + side * 11f, front - 6.5f);
+            Lamp(layout, center.x + side * 14.8f, center.z + 4.5f);
+            Prop(layout, "Furniture/Cupboard_Preset_07", center.x + side * 19f, center.z + 8f, side < 0f ? 0f : 180f, 1.4f);
         }
     }
 
@@ -536,6 +544,19 @@ public static class DecoratePrologue
         }
         foreach (string name in new[] { "Wall (22)", "Wall (23)" })
             ApplyStone(root.transform.Find("Walls/" + name).GetComponent<ProBuilderMesh>(), Floor);
+        // Keep the lower walls inside the floor slab instead of coplanar with its walking surface.
+        foreach (string name in new[] { "Wall (3)", "Wall (4)", "Wall (5)", "Wall (6)", "Wall (7)",
+            "Wall (12)", "Wall (13)", "Wall (14)", "Wall (15)", "Wall (16)", "Wall (17)",
+            "Wall (18)", "Wall (19)", "Wall (24)", "Wall (28)" })
+        {
+            ProBuilderMesh mesh = root.transform.Find("Walls/" + name).GetComponent<ProBuilderMesh>();
+            Bounds target = mesh.GetComponent<MeshRenderer>().bounds;
+            target.center = root.transform.InverseTransformPoint(target.center);
+            Vector3 maximum = target.max;
+            maximum.y = 8.98f;
+            target.SetMinMax(target.min, maximum);
+            ResizeGeometry(root, mesh, target);
+        }
         ReplaceBlock(root.transform.Find("Walls/Wall (27)").GetComponent<MeshRenderer>());
         StoneBox(structure, "NorthWallJunction", new Vector3(45.385f, 9.18f, 32.18f), new Vector3(3.07f, 18.64f, 4.55f), Wall);
         StoneBox(structure, "SouthWallJunction", new Vector3(55.32f, 9.18f, -31.13f), new Vector3(22.94f, 18.64f, 4.55f), Wall);
