@@ -23,7 +23,7 @@ public static class DecoratePrologue
 
     public static string Build(int part)
     {
-        if (part < 5 || part > 10) throw new ArgumentOutOfRangeException(nameof(part));
+        if (part < 1 || part > 10) throw new ArgumentOutOfRangeException(nameof(part));
         PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
         if (stage != null)
         {
@@ -39,6 +39,7 @@ public static class DecoratePrologue
             foreach (ProBuilderMesh mesh in root.GetComponentsInChildren<ProBuilderMesh>(true))
             {
                 string path = AnimationUtility.CalculateTransformPath(mesh.transform, root.transform);
+                if (part == 2 && path.StartsWith("Corridor/")) continue;
                 ApplyStone(mesh, path.StartsWith("Floor") || path.StartsWith("Stairs") ? Floor : Wall);
             }
             Transform deco = Group(root.transform, "Deco");
@@ -46,9 +47,18 @@ public static class DecoratePrologue
             float ceiling = 0f;
             foreach (MeshRenderer wall in root.transform.Find("Walls").GetComponentsInChildren<MeshRenderer>())
                 ceiling = Mathf.Max(ceiling, wall.bounds.max.y - floor.center.y);
+            if (part <= 4)
+            {
+                foreach (ProBuilderMesh mesh in root.GetComponentsInChildren<ProBuilderMesh>())
+                {
+                    string path = AnimationUtility.CalculateTransformPath(mesh.transform, root.transform);
+                    if (!path.StartsWith("Corridor/")) ceiling = Mathf.Max(ceiling, mesh.GetComponent<MeshRenderer>().bounds.max.y - floor.center.y);
+                }
+            }
 
             switch (part)
             {
+                case 1: CleanEntrance(root, deco); break;
                 case 5: MonsterAftermath(deco); break;
                 case 6: CollapsedPassage(root, deco); break;
                 case 7: CollapsedHall(root, deco); break;
@@ -204,6 +214,55 @@ public static class DecoratePrologue
         Prop(parent, "Books And Alchemy/Book_0" + ((seed + 2) % 6 + 1), x + 0.8f, z + 0.6f, seed * 29f, 1.1f, bottom, solid: false);
         Prop(parent, "Books And Alchemy/Potion_0" + (seed % 4 + 1), x - 0.6f, z + 0.5f, seed * 31f, 1.3f, bottom, roll: seed % 2 == 0 ? 90f : 0f, solid: false);
         Prop(parent, "Books And Alchemy/Paper_02", x + 0.35f, z - 0.75f, seed * 37f, 1.4f, bottom, solid: false);
+    }
+
+    private static void ReadingTable(Transform parent, float x, float z, float bottom = 0f)
+    {
+        GameObject table = Prop(parent, "Furniture/Table_01", x, z, 0f, 1.6f, bottom);
+        float surface = table.GetComponent<MeshRenderer>().bounds.max.y - parent.position.y;
+        Prop(parent, "Furniture/Chair_01", x - 1.7f, z, 0f, 1.3f, bottom);
+        Prop(parent, "Furniture/Chair_01", x + 1.7f, z, 180f, 1.3f, bottom);
+        Prop(parent, "Books And Alchemy/Book_01", x, z + 0.6f, 90f, 1.2f, surface, solid: false);
+        Prop(parent, "Candlestick_01", x, z - 0.7f, 0f, 1f, surface, solid: false);
+    }
+
+    private static void CleanEntrance(GameObject root, Transform deco)
+    {
+        Transform layout = Group(deco, "OrderedEntranceRooms");
+        layout.position = root.transform.position;
+        Prop(layout, "Furniture/Cupboard_Preset_03", -64f, -8.8f, 0f, 1.4f);
+        Prop(layout, "Furniture/Bench_Wooden_01", -60f, -6.1f, 0f, 1.4f);
+        foreach (float x in new[] { -59f, -44f, -28f, -13f, 22f, 37f })
+            Prop(layout, "Furniture/Cupboard_Preset_03", x, -41f, -90f, 1.45f);
+        foreach (float x in new[] { -57f, -40f, -23f, -6f, 22f, 39f })
+            Prop(layout, "Furniture/Cupboard_Preset_05", x, 21.5f, 90f, 1.45f);
+        foreach (float x in new[] { -42f, -30f, -7f })
+            Prop(layout, "Furniture/Cupboard_Preset_03", x, 7f, 90f, 1.4f);
+        foreach (float x in new[] { -41f, -25f, 4f, 18f, 28f })
+            Prop(layout, "Furniture/Cupboard_Preset_05", x, -20f, -90f, 1.4f);
+        foreach (float x in new[] { 18f, 28f })
+            Prop(layout, "Furniture/Cupboard_Preset_03", x, 7f, 90f, 1.4f);
+        ReadingTable(layout, -36f, -32.7f);
+        ReadingTable(layout, -13f, -32.7f);
+        ReadingTable(layout, 28f, -32.7f);
+        ReadingTable(layout, -35f, -5f);
+        ReadingTable(layout, -10f, -5f);
+        ReadingTable(layout, -45f, 16f);
+        ReadingTable(layout, -5f, 16f);
+        ReadingTable(layout, 26f, 16f);
+        ReadingTable(layout, 22f, 0f);
+
+        Transform lights = Group(deco, "EntranceLighting");
+        lights.position = root.transform.position;
+        foreach (Vector2 point in new[]
+        {
+            new Vector2(-59f, -11.5f), new Vector2(-46f, -17f), new Vector2(-20f, -17f),
+            new Vector2(7f, -17f), new Vector2(-46f, 4f), new Vector2(-20f, 4f),
+            new Vector2(7f, 4f), new Vector2(-52f, -38f), new Vector2(-21f, -38f),
+            new Vector2(15f, -38f), new Vector2(41f, -38f), new Vector2(-49f, 19f),
+            new Vector2(-18f, 19f), new Vector2(14f, 19f), new Vector2(41f, 19f),
+            new Vector2(31f, -18f), new Vector2(31f, 4f), new Vector2(41f, -8f)
+        }) Lamp(lights, point.x, point.y);
     }
 
     private static void MonsterAftermath(Transform deco)
